@@ -27,7 +27,7 @@ LIST=$(unsquashfs -ll "$SQ" 2>/dev/null)
 MISSING=""
 for f in opt/openMSX/bin/openmsx usr/local/bin/openmsx usr/bin/openbox usr/bin/Xorg \
          usr/bin/startx home/msx/.xinitrc usr/bin/fc-cache; do
-    if echo "$LIST" | grep -qE " ${f}( ->.*)?$"; then
+    if echo "$LIST" | grep -qE "squashfs-root/${f}( ->.*)?$"; then
         echo "OK    $f"
     else
         echo "FALTA $f"

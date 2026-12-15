@@ -415,8 +415,23 @@ SOURCES="/opt/openmsx19"
 TARBALL="$SOURCES/openmsx-19.1.tar.gz"
 SHA256="979b1322215095d82d5ea4a455c5e089fcbc4916c0725d6362a15b7022c0e249"
 
+BEFORE=/tmp/openmsx19-antes.list
+AFTER=/tmp/openmsx19-despues.list
+REMAIN=/tmp/openmsx19-restante.list
+
+save_pkgs() {
+    dpkg-query -W -f='${Status}|${binary:Package}\n' 2>/dev/null \
+        | awk -F'|' '$1 == "install ok installed" {print $2}' \
+        | sed 's/:.*//' | sort -u > "$1"
+}
+
 echo "== Verificando el tarball de openMSX 19.1 =="
 echo "$SHA256  $TARBALL" | sha256sum -c -
+
+# Foto de los paquetes de la imagen. Al final solo se purga lo que haya
+# aparecido al compilar; nunca se toca lo que ya estaba instalado (openbox,
+# fontconfig, python3-xdg, libsdl2-2.0-0... son necesarios en ejecucion).
+save_pkgs "$BEFORE"
 
 # Dependencias de compilacion (se purgan al terminar; las bibliotecas de
 # ejecucion ya vienen en la lista de paquetes de la imagen).
@@ -442,10 +457,44 @@ case "$VERSION" in
     *) echo "ERROR: se esperaba openMSX 19.1 y hay $VERSION" >&2; exit 1 ;;
 esac
 
-# Los fuentes y las dependencias de compilacion no se quedan en la imagen
+# Los fuentes y las dependencias de compilacion no se quedan en la imagen.
 cd /
 rm -rf /tmp/openmsx-19.1 "$TARBALL" "$SOURCES"
-apt-get purge -y --auto-remove $BUILD_DEPS
+
+save_pkgs "$AFTER"
+NEW_PKGS=$(comm -13 "$BEFORE" "$AFTER")
+if [ -n "$NEW_PKGS" ]; then
+    echo "== Purgando $(echo "$NEW_PKGS" | wc -l) paquetes de compilacion =="
+    # Sin --auto-remove: se purga exactamente lo nuevo, nada mas.
+    apt-get purge -y $NEW_PKGS
+fi
+
+# live-build ejecuta despues "apt-get remove --auto-remove --purge" para sus
+# paquetes temporales (grub-efi, mtools, squashfs-tools...). Si algun paquete
+# de la imagen estuviera marcado como automatico (openbox, fontconfig,
+# python3-xdg...), se lo llevaria por delante. Se marcan como manuales todos
+# los que ya estaban antes de compilar.
+echo "== Marcando como manuales los paquetes de la imagen =="
+apt-mark manual $(cat "$BEFORE") > /dev/null
+
+# La purga no puede haberse llevado nada que ya estuviera en la imagen.
+save_pkgs "$REMAIN"
+LOST=$(comm -23 "$BEFORE" "$REMAIN" || true)
+if [ -n "$LOST" ]; then
+    echo "ERROR: la purga elimino paquetes de la imagen:" >&2
+    echo "$LOST" >&2
+    exit 1
+fi
+
+echo "== Comprobando que openMSX no tiene bibliotecas rotas =="
+MISSING=$(ldd /opt/openMSX/bin/openmsx | grep 'not found' || true)
+if [ -n "$MISSING" ]; then
+    echo "ERROR: faltan bibliotecas para openMSX:" >&2
+    echo "$MISSING" >&2
+    exit 1
+fi
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /usr/local/bin/openmsx --version
+
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 EOF
