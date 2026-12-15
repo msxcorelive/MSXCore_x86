@@ -239,7 +239,8 @@ Real Socket 478 hardware has no AVX2 either. Override with `QEMU_CPU=...`.
 
 If the repo lives on a Windows drive (`/mnt/c/...` under WSL), QEMU cannot
 create its UNIX socket there. Send the test output to a Linux filesystem with
-`MSX_TEST_DIR=$HOME/msx-test ./tools/test-iso.sh bios`.
+`MSX_TEST_DIR=$HOME/msx-test ./tools/test-iso.sh bios`. If `msxcore-live.img`
+is somewhere else, point to it with `IMG=/path/to/msxcore-live.img`.
 
 `tools/ci-boot-test.sh` is the headless version used by the **Boot test**
 workflow: it downloads the ISO from the latest Release, boots it in QEMU, waits

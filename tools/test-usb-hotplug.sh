@@ -7,7 +7,8 @@ set -uo pipefail
 
 MODE="${1:-plug}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMG="$ROOT/msxcore-live.img"
+# La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live.img
+IMG="${IMG:-$ROOT/msxcore-live.img}"
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"
 USB="$BASE/juegos.img"
 OUT="$BASE/hotplug-$MODE"
