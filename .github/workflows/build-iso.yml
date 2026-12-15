@@ -18,6 +18,11 @@ on:
         type: boolean
         required: false
         default: true
+      boot_test:
+        description: "Boot the ISO in QEMU and check that openMSX really starts"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -45,6 +50,21 @@ jobs:
 
       - name: Verify the ISO
         run: ./tools/ver-iso.sh
+
+      # Real boot test: not just "the files are inside", but "the kiosk
+      # reaches openMSX". Taking a broken ISO all the way to a Release is
+      # exactly what this step prevents.
+      - name: Boot test in QEMU (tools/ci-boot-test.sh)
+        if: ${{ inputs.boot_test }}
+        run: ./tools/ci-boot-test.sh bios 10
+
+      - name: Upload the boot test log
+        if: always() && inputs.boot_test
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-test
+          path: .test/ci-bios
+          retention-days: 7
 
       - name: Build summary
         run: |

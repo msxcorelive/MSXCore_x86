@@ -252,6 +252,8 @@ Debian.
 2. Entradas del workflow:
    - `data_mb`: tamano de la particion `MSXMEDIA` del `.img` (1024 por defecto)
    - `publish`: crear un Release con los artefactos (marcado por defecto)
+   - `boot_test`: arrancar la ISO en QEMU antes de publicar y fallar si openMSX
+     no llega a arrancar (marcado por defecto)
 3. El job tarda unos 25 minutos: descarga ~500 MB de paquetes de Debian y
    compila openMSX 19.1.
 4. Resultados:
@@ -259,6 +261,7 @@ Debian.
      `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
    - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
+   - **Artefacto** `boot-test` con el log serie y una captura de la VM
    - resumen del job con los `sha256sum` y el final de `build.log`
 
 Todos los pasos son scripts, asi que los mismos comandos funcionan en local y
