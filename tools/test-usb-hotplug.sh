@@ -27,6 +27,9 @@ fi
 # CPU de la prueba: 32 bits de la epoca (SSE4.1, sin AVX2), ver test-iso.sh.
 CPU="${QEMU_CPU:-core2duo}"
 
+# Una sola VM: cualquier QEMU anterior de otra prueba se detiene primero.
+pkill -9 -f '[q]emu-system-i386' 2>/dev/null || true
+
 qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" \
     -device qemu-xhci,id=xhci \
     -drive id=usbdisk,if=none,format=raw,file="$IMG" \
@@ -35,6 +38,13 @@ qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" \
     -monitor unix:"$OUT/monitor.sock",server,nowait \
     -serial pty -net none -no-reboot > "$OUT/qemu.out" 2>&1 &
 QPID=$!
+cleanup() {
+    [ -n "${CATPID:-}" ] && kill "$CATPID" 2>/dev/null
+    kill "$QPID" 2>/dev/null
+    sleep 1
+    kill -9 "$QPID" 2>/dev/null
+}
+trap cleanup EXIT
 
 PTS=""
 for i in $(seq 1 40); do
@@ -45,9 +55,14 @@ echo "QEMU pid=$QPID serial=$PTS modo=$MODE [$(date +%H:%M:%S)]"
 
 say() { echo "$*" | socat - UNIX-CONNECT:"$OUT/monitor.sock" >/dev/null 2>&1; }
 
+# Drenar el pty en segundo plano evita que su buffer (4 KiB) desborde y se
+# pierda la linea que marca el final del arranque.
+: > "$OUT/serial.txt"
+cat "$PTS" >> "$OUT/serial.txt" 2>/dev/null &
+CATPID=$!
+
 echo "--- esperando el arranque ---"
-for i in $(seq 1 100); do
-    timeout 1 cat "$PTS" >> "$OUT/serial.txt" 2>/dev/null
+for i in $(seq 1 200); do
     grep -q 'iniciando startx' "$OUT/serial.txt" && { echo "kiosco arrancado [$(date +%H:%M:%S)]"; break; }
     sleep 3
 done
