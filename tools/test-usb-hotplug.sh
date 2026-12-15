@@ -6,22 +6,35 @@
 set -uo pipefail
 
 MODE="${1:-plug}"
+# FSTYPE=ntfs crea la memoria de prueba con NTFS en vez de FAT.
+FSTYPE="${FSTYPE:-vfat}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live.img
 IMG="${IMG:-$ROOT/msxcore-live.img}"
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"
-USB="$BASE/juegos.img"
-OUT="$BASE/hotplug-$MODE"
+if [ "$FSTYPE" = "vfat" ]; then
+    USB="$BASE/juegos.img"
+else
+    USB="$BASE/juegos-$FSTYPE.img"
+fi
+OUT="$BASE/hotplug-$FSTYPE-$MODE"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 [ -f "$IMG" ] || { echo "ERROR: falta $IMG"; exit 1; }
 mkdir -p "$(dirname "$USB")"
 if [ ! -f "$USB" ]; then
-    truncate -s 32M "$USB"
-    mkfs.vfat -n JUEGOS "$USB" >/dev/null
-    printf 'prueba de automontaje\n' > "$OUT/TEST.TXT"
-    mcopy -i "$USB" "$OUT/TEST.TXT" ::/TEST.TXT
-    echo "creada $USB (etiqueta JUEGOS)"
+    if [ "$FSTYPE" = "ntfs" ]; then
+        command -v mkfs.ntfs >/dev/null 2>&1 || { echo "ERROR: falta mkfs.ntfs (ntfs-3g)"; exit 1; }
+        truncate -s 64M "$USB"
+        mkfs.ntfs -F -Q -L JUEGOS "$USB" >/dev/null
+        echo "creada $USB (NTFS, etiqueta JUEGOS)"
+    else
+        truncate -s 32M "$USB"
+        mkfs.vfat -n JUEGOS "$USB" >/dev/null
+        printf 'prueba de automontaje\n' > "$OUT/TEST.TXT"
+        mcopy -i "$USB" "$OUT/TEST.TXT" ::/TEST.TXT
+        echo "creada $USB (vfat, etiqueta JUEGOS)"
+    fi
 fi
 
 # CPU de la prueba: 32 bits de la epoca (SSE4.1, sin AVX2), ver test-iso.sh.
@@ -106,5 +119,19 @@ PY
 )
 OFF=$((START * 512))
 export MTOOLS_SKIP_CHECK=1
-mdir -i "$IMG@@$OFF" ::/ 2>&1 | sed '/^$/d'
-echo "=== fin $MODE [$(date +%H:%M:%S)] ==="
+LIST=$(mdir -i "$IMG@@$OFF" ::/ 2>&1)
+echo "$LIST" | sed '/^$/d'
+if [ "$MODE" = "plug" ]; then
+    if echo "$LIST" | grep -qi 'JUEGOS'; then
+        echo "RESULTADO: JUEGOS montada en MSXMEDIA (OK)"
+    else
+        echo "RESULTADO: JUEGOS NO aparece en MSXMEDIA (FALLO)"
+    fi
+else
+    if echo "$LIST" | grep -qi 'JUEGOS'; then
+        echo "RESULTADO: JUEGOS sigue apareciendo tras desconectar (FALLO)"
+    else
+        echo "RESULTADO: JUEGOS retirada de MSXMEDIA (OK)"
+    fi
+fi
+echo "=== fin $FSTYPE $MODE [$(date +%H:%M:%S)] ==="

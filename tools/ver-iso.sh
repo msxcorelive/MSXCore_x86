@@ -44,6 +44,15 @@ for f in opt/openMSX/bin/openmsx usr/local/bin/openmsx usr/bin/openbox usr/bin/X
         MISSING="$MISSING $f"
     fi
 done
+# NTFS: el kernel no trae ntfs3.ko; el montaje depende de ntfs-3g (FUSE).
+for re in '(usr/)?bin/ntfs-3g' '(usr/)?sbin/mount\.ntfs'; do
+    if grep -qE "squashfs-root/${re}( ->.*)?$" "$TMP/sq.txt"; then
+        echo "OK    $re"
+    else
+        echo "FALTA $re"
+        MISSING="$MISSING $re"
+    fi
+done
 [ -z "$MISSING" ] || fail "faltan componentes en el squashfs:$MISSING"
 
 echo "===== KERNEL E INITRD ====="

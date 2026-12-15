@@ -120,6 +120,10 @@ hay varias memorias con la misma etiqueta se numeran (`JUEGOS-2`,
 `JUEGOS-3`, ...). Al desconectar la memoria se desmonta y la carpeta vacia
 desaparece.
 
+NTFS se monta con `ntfs-3g` (el kernel i386 de Debian 12 no trae el modulo
+`ntfs3`). Si Windows dejo el volumen sucio o hibernado, el montaje se reintenta
+en solo lectura a los 6 s para poder usar igualmente sus ROMs y discos.
+
 Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
 (la gestiona live-boot), `MSXMEDIA` (se monta en la raiz de `msx-media`) y la
 particion EFI (tipo 0xEF / GUID EFI).
@@ -231,6 +235,7 @@ mayor parte compilando openMSX.
     ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
+    FSTYPE=ntfs ./tools/test-usb-hotplug.sh plug   # igual con un pendrive NTFS
 
 Las pruebas UEFI necesitan el firmware `ovmf-ia32`
 (`OVMF32_CODE_4M.fd`); las de BIOS no necesitan nada extra. Las capturas y el

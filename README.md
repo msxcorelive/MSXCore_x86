@@ -119,6 +119,10 @@ next to `ROM`, `CAS`, `DSK` and `UTILES`, and can be opened from the openMSX
 label are numbered (`JUEGOS-2`, `JUEGOS-3`, ...). Unplugging the stick
 unmounts it and the empty folder disappears.
 
+NTFS is mounted through `ntfs-3g` (the Debian 12 i386 kernel has no `ntfs3`
+module). If Windows left the volume dirty or hibernated, the mount is
+retried read-only after 6 seconds so its ROMs and disks can still be used.
+
 Only USB devices are considered. The `persistence` partition (handled by
 live-boot), `MSXMEDIA` (mounted at the root of `msx-media`) and the EFI
 partition (type 0xEF / EFI GUID) are excluded.
@@ -228,6 +232,7 @@ the openMSX compile.
     ./tools/test-usb.sh bios|uefi       # tests msxcore-live.img as a USB stick
     ./tools/test-usb-hotplug.sh plug    # mounts a JUEGOS stick
     ./tools/test-usb-hotplug.sh unplug  # unplugs it and checks the cleanup
+    FSTYPE=ntfs ./tools/test-usb-hotplug.sh plug   # same with an NTFS stick
 
 The UEFI tests need the `ovmf-ia32` firmware (`OVMF32_CODE_4M.fd`); BIOS tests
 need nothing extra. Screenshots and test OCR output are left in `.test/`.
