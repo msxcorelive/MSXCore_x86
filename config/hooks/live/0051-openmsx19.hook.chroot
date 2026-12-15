@@ -3,6 +3,12 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
 
+# El chroot i386 corre sobre un kernel amd64, asi que platform.machine()
+# devuelve x86_64 y la autodeteccion de openMSX intenta compilar con -m64
+# (el g++ del chroot es i386 y falla). Se fuerza el target de 32 bits.
+export OPENMSX_TARGET_CPU=x86
+export OPENMSX_TARGET_OS=linux
+
 SOURCES="/opt/openmsx19"
 TARBALL="$SOURCES/openmsx-19.1.tar.gz"
 SHA256="979b1322215095d82d5ea4a455c5e089fcbc4916c0725d6362a15b7022c0e249"
