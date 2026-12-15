@@ -10,15 +10,32 @@ It boots on legacy BIOS and on 32-bit UEFI (IA32).
 For 64-bit PCs from 2012 onwards use the amd64 edition:
 [msxcorelive/MSXCore](https://github.com/msxcorelive/MSXCore).
 
-Debian 12 is the last Debian release with full i386 support, and openMSX
-**19.1** is the last upstream version that works on systems without OpenGL 2,
-so it is compiled from the official source tarball inside the image build
-(Debian 12 only packages openMSX 18.0). The menus, machine profiles and USB
-automount are specific to MSXCore Live.
+Debian 12 is the last Debian release with full i386 support. It ships
+openMSX **19.1** (compiled from the official source tarball inside the image
+build; Debian 12 only packages openMSX 18.0) because it is the last upstream
+version that still works with OpenGL 2 and older graphics hardware, keeping
+maximum compatibility with as many 32-bit machines as possible, and because it
+provides the complete openMSX 19.1 OSD menus (machine, media, settings and
+console). The menus, machine profiles and USB automount are specific to
+MSXCore Live.
 
 - Host (hostname): **MSXCORE**
 - User: **msx** / Password: **msxcore**
 - Machine profiles: **MSX2_MSXCore** (default) and **MSX1_MSXCore**
+
+## Minimum hardware requirements (32-bit edition)
+- **CPU**: 32-bit x86 (i686) with PAE support; practical floor is Socket 478
+  (Pentium 4 / early Celeron). AVX2 is not required.
+- **RAM**: 1 GB minimum; 2 GB recommended.
+- **Graphics**: any VGA-compatible adapter. OpenGL 2 is optional: when the GPU
+  does not provide it, Mesa llvmpipe (software rendering) is used. The MSX
+  4:3 image is centred on the desktop; 4:3 and widescreen monitors are
+  supported.
+- **Boot**: legacy BIOS, or 32-bit UEFI (IA32) with Secure Boot disabled.
+- **Storage**: live system, no installation on disk; the USB image needs a
+  stick of at least 2 GB.
+- **Input / sound**: PS/2 or USB keyboard and mouse; optional ALSA-compatible
+  sound card.
 
 ## Download
 
@@ -65,6 +82,8 @@ downloaded, the first build recreates it.
   MSX2 (default) / MSX1 / Reset MSX / Close menu
 - The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
   reaches the top of the screen
+- openMSX starts with `scanline 0` (scanlines disabled) for a clean pixel
+  look; the rest of the openMSX video settings keep their defaults
 
 Available profiles:
 - `MSX2_MSXCore` (default): MSX2 profile
@@ -233,6 +252,7 @@ the openMSX compile.
     ./tools/test-usb-hotplug.sh plug    # mounts a JUEGOS stick
     ./tools/test-usb-hotplug.sh unplug  # unplugs it and checks the cleanup
     FSTYPE=ntfs ./tools/test-usb-hotplug.sh plug   # same with an NTFS stick
+    sudo -E ./tools/ci-ntfs-test.sh     # headless: NTFS mount/read/write + unplug
 
 The UEFI tests need the `ovmf-ia32` firmware (`OVMF32_CODE_4M.fd`); BIOS tests
 need nothing extra. Screenshots and test OCR output are left in `.test/`.
@@ -255,6 +275,13 @@ left over from a previous run, so only one VM competes for the CPU. It also
 uploads the serial log and a screenshot. Run it from the Actions tab, choosing
 `bios` or `uefi`.
 
+`tools/ci-ntfs-test.sh` is the headless NTFS test used by the **Build ISO**
+workflow: it boots `msxcore-live.img` in QEMU, logs in on tty2 with the virtual
+keyboard, hotplugs an NTFS stick labelled `JUEGOS`, checks the mount, reads
+`TEST.TXT`, writes `ESCRITO.TXT`, syncs, unplugs and verifies the written file
+and the cleanup of `MSXMEDIA`. It needs root and `tesseract-ocr`/`ntfs-3g`
+(`mkfs.ntfs`, `ntfscp`, `ntfscat`, `ntfsls`).
+
 ## Building on GitHub Actions
 `.github/workflows/build-iso.yml` builds the ISO and the USB image on an
 `ubuntu-24.04` runner (a full VM: root, `mount` and `mtools` available, and the
@@ -268,6 +295,8 @@ directly.
    - `publish`: create a Release with the artefacts (ticked by default)
    - `boot_test`: boot the ISO in QEMU before publishing and fail unless openMSX
      really starts (ticked by default)
+   - `ntfs_test`: boot the USB image in QEMU and verify NTFS hotplug mount,
+     read, write and unplug cleanup (ticked by default)
 3. The job takes about 25 minutes: it downloads ~500 MB of Debian packages and
    compiles openMSX 19.1.
 4. Results:
@@ -276,6 +305,7 @@ directly.
    - **Artifact** `msxcore-live-iso` with the ISO and the log, expiring after
      7 days (the Release does not expire)
    - **Artifact** `boot-test` with the serial log and a screenshot of the VM
+   - **Artifact** `ntfs-test` with the NTFS test serial log and OCR captures
    - job summary with the `sha256sum` values and the end of `build.log`
 
 Every step is a script, so the same commands work locally and the workflow

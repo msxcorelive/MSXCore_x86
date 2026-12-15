@@ -113,7 +113,7 @@ echo "--- contenido de MSXMEDIA en la imagen ---"
 START=$(python3 - "$IMG" <<'PY'
 import struct, sys
 with open(sys.argv[1], "rb") as f:
-    f.seek(446 + 2 * 16)
+    f.seek(446 + 2 * 16 + 8)
     print(struct.unpack("<I", f.read(4))[0])
 PY
 )

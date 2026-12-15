@@ -11,15 +11,32 @@ hasta los ultimos equipos de 32 bits. Arranca en BIOS legacy y en UEFI de
 Para PC de 64 bits de 2012 en adelante usa la edicion amd64:
 [msxcorelive/MSXCore](https://github.com/msxcorelive/MSXCore).
 
-Debian 12 es la ultima version de Debian con soporte completo de i386, y
-openMSX **19.1** es la ultima version que funciona en equipos sin OpenGL 2,
-asi que se compila desde el tarball oficial durante la compilacion de la
-imagen (Debian 12 solo empaqueta openMSX 18.0). Los menus, perfiles de maquina
-y el automontaje USB son propios de MSXCore Live.
+Debian 12 es la ultima version de Debian con soporte completo de i386. Incluye
+openMSX **19.1** (compilado desde el tarball oficial durante la compilacion de
+la imagen; Debian 12 solo empaqueta openMSX 18.0) porque es la ultima version
+que sigue funcionando con OpenGL 2 y hardware grafico antiguo, lo que da la
+maxima compatibilidad posible con equipos de 32 bits, y por los completos
+menus OSD de openMSX 19.1 (maquina, medios, ajustes y consola). Los menus,
+perfiles de maquina y el automontaje USB son propios de MSXCore Live.
 
 - Equipo (hostname): **MSXCORE**
 - Usuario: **msx** / Contrasena: **msxcore**
 - Perfiles de maquina: **MSX2_MSXCore** (por defecto) y **MSX1_MSXCore**
+
+## Requisitos minimos de hardware (edicion de 32 bits)
+- **CPU**: x86 de 32 bits (i686) con soporte PAE; el minimo practico es Socket
+  478 (Pentium 4 / Celeron de la epoca). No necesita AVX2.
+- **RAM**: 1 GB minimo; 2 GB recomendados.
+- **Graficos**: cualquier adaptador compatible VGA. OpenGL 2 es opcional: si
+  la GPU no lo ofrece se usa Mesa llvmpipe (renderizado por software). La
+  imagen 4:3 del MSX se centra en el escritorio; se admiten monitores 4:3 y
+  panoramicos.
+- **Arranque**: BIOS legacy o UEFI de 32 bits (IA32) con Secure Boot
+  DESACTIVADO.
+- **Almacenamiento**: sistema live, sin instalacion en disco; la imagen USB
+  requiere una memoria de al menos 2 GB.
+- **Entrada / sonido**: teclado y raton PS/2 o USB; tarjeta de sonido
+  compatible con ALSA opcional.
 
 ## Descarga
 
@@ -66,6 +83,8 @@ regenera el primer build.
   MSX2 (default) / MSX1 / Reset MSX / Close menu
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
+- openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
+  limpia; el resto de ajustes de video de openMSX quedan por defecto
 
 Perfiles disponibles:
 - `MSX2_MSXCore` (por defecto): perfil MSX2
@@ -236,6 +255,7 @@ mayor parte compilando openMSX.
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
     FSTYPE=ntfs ./tools/test-usb-hotplug.sh plug   # igual con un pendrive NTFS
+    sudo -E ./tools/ci-ntfs-test.sh     # sin pantalla: NTFS montaje/lectura/escritura + desenchufe
 
 Las pruebas UEFI necesitan el firmware `ovmf-ia32`
 (`OVMF32_CODE_4M.fd`); las de BIOS no necesitan nada extra. Las capturas y el
@@ -261,6 +281,14 @@ Detiene cualquier QEMU que haya quedado de una prueba anterior para que solo
 una VM compita por la CPU. Ademas sube el log serie y una captura. Se lanza
 desde la pestana Actions eligiendo `bios` o `uefi`.
 
+`tools/ci-ntfs-test.sh` es la prueba NTFS sin pantalla que usa el workflow
+**Build ISO**: arranca `msxcore-live.img` en QEMU, entra en tty2 con el teclado
+virtual, conecta en caliente un pendrive NTFS etiquetado `JUEGOS`, comprueba
+el montaje, lee `TEST.TXT`, escribe `ESCRITO.TXT`, sincroniza, lo desconecta y
+verifica en el host que lo escrito persiste y que la carpeta `JUEGOS`
+desaparece de `MSXMEDIA`. Necesita root y `tesseract-ocr`/`ntfs-3g`
+(`mkfs.ntfs`, `ntfscp`, `ntfscat`, `ntfsls`).
+
 ## Compilacion en GitHub Actions
 `.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner
 `ubuntu-24.04` (es una VM completa, con root, `mount` y `mtools`, y el kernel
@@ -274,6 +302,9 @@ Debian.
    - `publish`: crear un Release con los artefactos (marcado por defecto)
    - `boot_test`: arrancar la ISO en QEMU antes de publicar y fallar si openMSX
      no llega a arrancar (marcado por defecto)
+   - `ntfs_test`: arrancar la imagen USB en QEMU y verificar el montaje en
+     caliente de NTFS, lectura, escritura y limpieza al desconectar (marcado
+     por defecto)
 3. El job tarda unos 25 minutos: descarga ~500 MB de paquetes de Debian y
    compila openMSX 19.1.
 4. Resultados:
@@ -282,6 +313,7 @@ Debian.
    - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
    - **Artefacto** `boot-test` con el log serie y una captura de la VM
+   - **Artefacto** `ntfs-test` con el log serie de la prueba NTFS y las capturas OCR
    - resumen del job con los `sha256sum` y el final de `build.log`
 
 Todos los pasos son scripts, asi que los mismos comandos funcionan en local y

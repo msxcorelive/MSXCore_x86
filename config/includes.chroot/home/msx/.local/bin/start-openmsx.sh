@@ -36,7 +36,7 @@ run_openmsx() {
 # fullscreen antes de que la ventana/SDL este lista, la capa del MSX queda
 # negra (comprobado en QEMU con llvmpipe); el cambio retardado equivale a F11.
 launch() {
-    local cmd="set fullscreen off; set pause_on_lost_focus off; after realtime 5 {set fullscreen on}; source $MENU"
+    local cmd="set fullscreen off; set pause_on_lost_focus off; set scanline 0; after realtime 5 {set fullscreen on}; source $MENU"
     if command -v glxinfo >/dev/null 2>&1 && glxinfo -B >/dev/null 2>&1; then
         run_openmsx -machine "$1" -command "$cmd"
     else
