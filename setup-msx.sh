@@ -74,6 +74,7 @@ locales
 ca-certificates
 sudo
 usbutils
+ntfs-3g
 alsa-utils
 pciutils
 libusb-1.0-0

@@ -53,20 +53,27 @@ fs="${ID_FS_TYPE:-}"
 [ -n "$fs" ] || fs=$(blkid -o value -s TYPE "$DEV" 2>/dev/null || true)
 
 # Tipo y opciones de montaje segun el sistema de archivos.
-#  - NTFS: blkid lo identifica como "ntfs", pero el driver del kernel de
-#    Linux 6.12 se llama "ntfs3" y la imagen NO trae el helper /sbin/mount.ntfs
-#    (ntfs-3g no esta instalado). Sin forzar el tipo, mount falla y la unidad
-#    no se monta. Por eso se pasa siempre --type=ntfs3.
+#  - NTFS: el kernel 6.1 i386 de Debian NO trae ntfs3.ko (ni el antiguo ntfs),
+#    asi que sin mas no se puede montar. La imagen incluye ntfs-3g, que aporta
+#    el helper /sbin/mount.ntfs; si en el futuro el kernel trae ntfs3, se usa
+#    el driver del kernel. En ambos casos el tipo se forza porque blkid lo
+#    identifica como "ntfs".
 typeopt=""
 opts=""
 ntfs=0
+ntfs_type=""
 case "$fs" in
     vfat|exfat)
         typeopt="--type=$fs"
         opts="--options=uid=1000,gid=1000,umask=0000"
         ;;
     ntfs|ntfs3)
-        typeopt="--type=ntfs3"
+        if [ "$fs" = "ntfs3" ] || { command -v modinfo >/dev/null 2>&1 && modinfo -n ntfs3 >/dev/null 2>&1; }; then
+            ntfs_type="ntfs3"
+        else
+            ntfs_type="ntfs"
+        fi
+        typeopt="--type=$ntfs_type"
         opts="--options=uid=1000,gid=1000,umask=0000"
         ntfs=1
         ;;
@@ -81,13 +88,13 @@ esac
 "${SYSTEMD_MOUNT:-/usr/bin/systemd-mount}" --no-block --collect \
     $typeopt $opts "$DEV" "$mp"
 
-# ntfs3 se niega a montar en lectura/escritura un volumen marcado como sucio
-# (Windows apagado con inicio rapido). A los 6 s se comprueba si quedo
-# montado y, si no, se reintenta en solo lectura para poder usar las ROMs.
+# NTFS se niega a montar en lectura/escritura un volumen marcado como sucio o
+# hibernado (Windows apagado con inicio rapido). A los 6 s se comprueba si
+# quedo montado y, si no, se reintenta en solo lectura para poder usar las ROMs.
 if [ "$ntfs" = 1 ]; then
     systemd-run --no-block --collect --on-active=6 \
         --unit="msx-usb-ro-$DEVNAME-$$" \
-        /bin/sh -c "mountpoint -q '$mp' || mount -t ntfs3 -o ro,uid=1000,gid=1000,umask=0000 '$DEV' '$mp'" \
+        /bin/sh -c "mountpoint -q '$mp' || mount -t $ntfs_type -o ro,uid=1000,gid=1000,umask=0000 '$DEV' '$mp'" \
         >/dev/null 2>&1 || true
 fi
 
