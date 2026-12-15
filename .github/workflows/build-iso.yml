@@ -55,6 +55,15 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           tail -n 25 build.log >> "$GITHUB_STEP_SUMMARY" || true
 
+      # Keep build.log when the build fails, to diagnose the failure.
+      - name: Upload the build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
+
       # Downloadable safety copy in case the Release step fails.
       - name: Upload the ISO as an artifact
         uses: actions/upload-artifact@v4

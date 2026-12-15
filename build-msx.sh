@@ -81,6 +81,14 @@ if [ "$RC" -ne 0 ] && grep -qE 'Message has been manipulated|is not signed' "$LO
 fi
 
 echo "FIN $(date -Is) EXIT=$RC" >> "$LOG"
+
+# En CI el fichero build.log no se conserva si el paso falla: volcamos el final
+# del log a la salida del paso para poder diagnosticar sin descargar artefactos.
+if [ "$RC" -ne 0 ]; then
+    echo "===== ultimas 120 lineas de build.log =====" >&2
+    tail -n 120 "$LOG" >&2 || true
+    echo "===== fin de build.log =====" >&2
+fi
 # live-build siempre deja live-image-i386.hybrid.iso; lo publicamos con
 # el nombre del producto.
 if [ -f "$PROJ"/live-image-i386.hybrid.iso ]; then
