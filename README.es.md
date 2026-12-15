@@ -236,6 +236,12 @@ Las pruebas UEFI necesitan el firmware `ovmf-ia32`
 (`OVMF32_CODE_4M.fd`); las de BIOS no necesitan nada extra. Las capturas y el
 OCR de las pruebas quedan en `.test/`.
 
+Las pruebas usan `-cpu core2duo` (una CPU de la epoca de 32 bits: SSE4.1, sin
+AVX2) a proposito: con `-cpu max`, llvmpipe elige sus rutas AVX2 y el TCG de
+QEMU emula mal `vpgatherdd`, asi que `swrast_dri.so` se cae con SIGSEGV dentro
+de la VM. El hardware real Socket 478 tampoco tiene AVX2. Se puede cambiar con
+`QEMU_CPU=...`.
+
 `tools/ci-boot-test.sh` es la version sin pantalla que usa el workflow
 **Boot test**: descarga la ISO del ultimo Release, la arranca en QEMU, espera a
 que el kiosco lance openMSX y falla si no lo hace (ademas sube el log serie y
