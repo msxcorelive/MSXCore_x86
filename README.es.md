@@ -244,8 +244,11 @@ de la VM. El hardware real Socket 478 tampoco tiene AVX2. Se puede cambiar con
 
 `tools/ci-boot-test.sh` es la version sin pantalla que usa el workflow
 **Boot test**: descarga la ISO del ultimo Release, la arranca en QEMU, espera a
-que el kiosco lance openMSX y falla si no lo hace (ademas sube el log serie y
-una captura). Se lanza desde la pestana Actions eligiendo `bios` o `uefi`.
+que el kiosco lance openMSX y despues a que la pantalla muestre de verdad la
+imagen del MSX (una pantalla negra falla); tambien falla si openMSX se cae.
+Detiene cualquier QEMU que haya quedado de una prueba anterior para que solo
+una VM compita por la CPU. Ademas sube el log serie y una captura. Se lanza
+desde la pestana Actions eligiendo `bios` o `uefi`.
 
 ## Compilacion en GitHub Actions
 `.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner

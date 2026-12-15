@@ -239,9 +239,11 @@ Real Socket 478 hardware has no AVX2 either. Override with `QEMU_CPU=...`.
 
 `tools/ci-boot-test.sh` is the headless version used by the **Boot test**
 workflow: it downloads the ISO from the latest Release, boots it in QEMU, waits
-for the kiosk to launch openMSX and fails if it does not (it also uploads the
-serial log and a screenshot). Run it from the Actions tab, choosing `bios` or
-`uefi`.
+for the kiosk to launch openMSX, then waits for the screen to actually show the
+MSX image (a black screen fails) and fails if openMSX dies. It stops any QEMU
+left over from a previous run, so only one VM competes for the CPU. It also
+uploads the serial log and a screenshot. Run it from the Actions tab, choosing
+`bios` or `uefi`.
 
 ## Building on GitHub Actions
 `.github/workflows/build-iso.yml` builds the ISO and the USB image on an
