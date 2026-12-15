@@ -2,11 +2,12 @@
 # Prueba de arranque para CI: arranca msxcore-live.iso en QEMU (sin pantalla),
 # espera a que el kiosco lance openMSX y falla si no llega o si openMSX muere.
 #
-# Uso: ./tools/ci-boot-test.sh [bios|uefi] [minutos_de_espera]
+# Uso: ./tools/ci-boot-test.sh [bios|uefi] [minutos_de_espera] [segundos_extra]
 set -uo pipefail
 
 MODE="${1:-bios}"
 MAX_MIN="${2:-15}"
+HOLD="${3:-30}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ISO="$ROOT/msxcore-live.iso"
 OUT="$ROOT/.test/ci-$MODE"
@@ -68,7 +69,7 @@ fi
 
 # Si openMSX arranco, darle tiempo y comprobar que no se cae
 if [ "$RESULT" -eq 0 ]; then
-    sleep 30
+    sleep "$HOLD"
     if grep -qa 'openMSX termino con codigo' "$OUT/serial.log" 2>/dev/null; then
         echo "ERROR: openMSX arranco pero termino con error" >&2
         RESULT=1
