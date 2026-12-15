@@ -23,8 +23,16 @@ xorriso -indev "$ISO" -report_el_torito plain 2>/dev/null | tee "$TMP/torito.txt
 grep -qi 'El Torito boot img' "$TMP/torito.txt" || fail "la ISO no tiene registro El Torito"
 
 echo "===== COMPONENTES CLAVE EN EL SQUASHFS ====="
-[ -f "$SQ" ] || fail "squashfs no disponible en binary/"
-unsquashfs -ll "$SQ" > "$TMP/sq.txt" 2>/dev/null || fail "no se pudo leer $SQ"
+SQ_SRC="$SQ"
+if [ ! -f "$SQ_SRC" ]; then
+    # Sin arbol de compilacion local (p. ej. una ISO bajada de un Release):
+    # se extrae el squashfs del propio ISO.
+    xorriso -osirrox on -indev "$ISO" \
+        -extract /live/filesystem.squashfs "$TMP/filesystem.squashfs" 2>/dev/null \
+        || fail "no se pudo extraer /live/filesystem.squashfs del ISO"
+    SQ_SRC="$TMP/filesystem.squashfs"
+fi
+unsquashfs -ll "$SQ_SRC" > "$TMP/sq.txt" 2>/dev/null || fail "no se pudo leer $SQ_SRC"
 [ -s "$TMP/sq.txt" ] || fail "listado squashfs vacio"
 MISSING=""
 for f in opt/openMSX/bin/openmsx usr/local/bin/openmsx usr/bin/openbox usr/bin/Xorg \
