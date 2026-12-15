@@ -227,6 +227,7 @@ mayor parte compilando openMSX.
     ./tools/test-iso.sh bios            # arranca la ISO en QEMU (BIOS, i386)
     ./tools/test-iso.sh uefi            # arranca la ISO en QEMU (UEFI IA32)
     ./tools/test-iso.sh stop            # detiene la instancia de prueba
+    ./tools/ci-boot-test.sh bios|uefi   # sin pantalla: falla si openMSX no arranca
     ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
@@ -234,6 +235,11 @@ mayor parte compilando openMSX.
 Las pruebas UEFI necesitan el firmware `ovmf-ia32`
 (`OVMF32_CODE_4M.fd`); las de BIOS no necesitan nada extra. Las capturas y el
 OCR de las pruebas quedan en `.test/`.
+
+`tools/ci-boot-test.sh` es la version sin pantalla que usa el workflow
+**Boot test**: descarga la ISO del ultimo Release, la arranca en QEMU, espera a
+que el kiosco lance openMSX y falla si no lo hace (ademas sube el log serie y
+una captura). Se lanza desde la pestana Actions eligiendo `bios` o `uefi`.
 
 ## Compilacion en GitHub Actions
 `.github/workflows/build-iso.yml` compila la ISO y la imagen USB en un runner

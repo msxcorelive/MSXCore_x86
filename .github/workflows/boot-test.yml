@@ -1,0 +1,63 @@
+name: Boot test
+
+# Boots the ISO published in a Release in QEMU (BIOS or UEFI IA32) and checks
+# that the kiosk really reaches openMSX. It does not rebuild anything: it
+# downloads msxcore-live.iso from the Release and runs tools/ci-boot-test.sh.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to test (empty = latest)"
+        required: false
+        default: ""
+      mode:
+        description: "Firmware"
+        type: choice
+        options:
+          - bios
+          - uefi
+        default: bios
+      wait_minutes:
+        description: "Maximum minutes to wait for openMSX"
+        required: false
+        default: "15"
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install QEMU and tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 socat imagemagick ovmf-ia32
+
+      - name: Download the ISO from the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern msxcore-live.iso
+          else
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern msxcore-live.iso
+          fi
+          ls -lh msxcore-live.iso
+
+      - name: Boot and wait for openMSX
+        run: ./tools/ci-boot-test.sh "${{ inputs.mode }}" "${{ inputs.wait_minutes }}"
+
+      - name: Upload the serial log and the screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-test-${{ inputs.mode }}
+          path: .test/ci-${{ inputs.mode }}
+          retention-days: 7
