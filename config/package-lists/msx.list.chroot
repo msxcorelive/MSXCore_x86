@@ -6,6 +6,7 @@ keyboard-configuration
 locales
 ca-certificates
 sudo
+usbutils
 alsa-utils
 pciutils
 libusb-1.0-0
@@ -27,13 +28,13 @@ python3-xdg
 unclutter
 fonts-dejavu-core
 cbios
-libasound2t64
+libasound2
 alsa-ucm-conf
 alsa-topology-conf
 libgl1
 libglew2.2
 libogg0
-libpng16-16t64
+libpng16-16
 libsdl2-2.0-0
 libsdl2-ttf-2.0-0
 libtcl8.6
@@ -41,7 +42,6 @@ libtheora0
 libvorbis0a
 firmware-linux
 firmware-sof-signed
-alsa-firmware-loaders
 firmware-amd-graphics
 firmware-iwlwifi
 firmware-atheros
@@ -49,4 +49,3 @@ firmware-brcm80211
 firmware-realtek
 firmware-misc-nonfree
 intel-microcode
-amd64-microcode

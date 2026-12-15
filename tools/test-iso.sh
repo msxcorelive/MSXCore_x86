@@ -1,5 +1,6 @@
 #!/bin/bash
-# Banco de pruebas con OCR: arranca la ISO en QEMU (bios|uefi) y lee la pantalla
+# Banco de pruebas con OCR: arranca la ISO de 32 bits en QEMU (bios|uefi) y
+# lee la pantalla. UEFI usa el firmware IA32 (OVMF32) si esta instalado.
 set -uo pipefail
 
 MODE="${1:-bios}"
@@ -21,11 +22,20 @@ rm -f "$OUT"/shot-*.ppm "$OUT"/shot-*.png "$OUT"/monitor.sock "$OUT/qemu.pid" "$
 
 FW=""
 if [ "$MODE" = "uefi" ]; then
-    cp -f /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/OVMF_VARS.fd"
-    FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$OUT/OVMF_VARS.fd"
+    CODE=""; VARS=""
+    for d in /usr/share/OVMF /usr/share/ovmf; do
+        if [ -f "$d/OVMF32_CODE_4M.fd" ] && [ -f "$d/OVMF32_VARS_4M.fd" ]; then
+            CODE="$d/OVMF32_CODE_4M.fd"; VARS="$d/OVMF32_VARS_4M.fd"; break
+        fi
+    done
+    if [ -z "$CODE" ]; then
+        echo "ERROR: falta el firmware UEFI IA32 (instala ovmf-ia32)"; exit 1
+    fi
+    cp -f "$VARS" "$OUT/OVMF_VARS.fd"
+    FW="-drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=$OUT/OVMF_VARS.fd"
 fi
 
-qemu-system-x86_64 -m 2048 -smp 2 -accel tcg -cpu max $FW \
+qemu-system-i386 -m 2048 -smp 2 -accel tcg -cpu max $FW \
     -cdrom "$ISO" -boot d -vga std -display none \
     -monitor unix:"$OUT/monitor.sock",server,nowait \
     -serial file:"$OUT/serial.log" \

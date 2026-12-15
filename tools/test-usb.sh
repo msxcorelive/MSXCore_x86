@@ -1,18 +1,19 @@
 #!/bin/bash
-# Prueba la imagen USB (msxcore-live.img) en QEMU como disco USB.
+# Prueba la imagen USB de 32 bits (msxcore-live.img) en QEMU como disco USB.
 # Uso: tools/test-usb.sh bios | uefi | stop
 set -uo pipefail
 
 MODE="${1:-bios}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live.img
-OUT=/home/reytm2/test-usb-$MODE
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMG="$ROOT/msxcore-live.img"
+OUT="$ROOT/.test/usb-$MODE"
 
 if [ "$MODE" = "stop" ]; then
-    for d in /home/reytm2/test-usb-bios /home/reytm2/test-usb-uefi; do
+    for d in "$ROOT/.test/usb-bios" "$ROOT/.test/usb-uefi"; do
         [ -f "$d/qemu.pid" ] && kill "$(cat "$d/qemu.pid")" 2>/dev/null
         rm -f "$d/qemu.pid"
     done
-    pkill -9 -f '[q]emu-system-x86_64' 2>/dev/null
+    pkill -9 -f '[q]emu-system-i386' 2>/dev/null
     echo "VMs detenidas"; exit 0
 fi
 
@@ -21,11 +22,20 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 FW=""
 if [ "$MODE" = "uefi" ]; then
-    cp -f /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/OVMF_VARS.fd"
-    FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$OUT/OVMF_VARS.fd"
+    CODE=""; VARS=""
+    for d in /usr/share/OVMF /usr/share/ovmf; do
+        if [ -f "$d/OVMF32_CODE_4M.fd" ] && [ -f "$d/OVMF32_VARS_4M.fd" ]; then
+            CODE="$d/OVMF32_CODE_4M.fd"; VARS="$d/OVMF32_VARS_4M.fd"; break
+        fi
+    done
+    if [ -z "$CODE" ]; then
+        echo "ERROR: falta el firmware UEFI IA32 (instala ovmf-ia32)"; exit 1
+    fi
+    cp -f "$VARS" "$OUT/OVMF_VARS.fd"
+    FW="-drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=$OUT/OVMF_VARS.fd"
 fi
 
-qemu-system-x86_64 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max -snapshot $FW \
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max -snapshot $FW \
     -device qemu-xhci,id=xhci \
     -drive id=usbdisk,if=none,format=raw,file="$IMG" \
     -device usb-storage,drive=usbdisk,bootindex=1 \

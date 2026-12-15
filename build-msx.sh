@@ -81,10 +81,10 @@ if [ "$RC" -ne 0 ] && grep -qE 'Message has been manipulated|is not signed' "$LO
 fi
 
 echo "FIN $(date -Is) EXIT=$RC" >> "$LOG"
-# live-build siempre deja live-image-amd64.hybrid.iso; lo publicamos con
+# live-build siempre deja live-image-i386.hybrid.iso; lo publicamos con
 # el nombre del producto.
-if [ -f "$PROJ"/live-image-amd64.hybrid.iso ]; then
-    mv -f "$PROJ"/live-image-amd64.hybrid.iso "$PROJ"/msxcore-live.iso
+if [ -f "$PROJ"/live-image-i386.hybrid.iso ]; then
+    mv -f "$PROJ"/live-image-i386.hybrid.iso "$PROJ"/msxcore-live.iso
 fi
 ls -lh "$PROJ"/msxcore-live.iso >> "$LOG" 2>&1 || true
 exit $RC

@@ -1,13 +1,19 @@
-# MSXCore Live (openMSX 19.1)
+# MSXCore x86 Live (openMSX 19.1, 32-bit)
 
 **English** | [Español](README.es.md)
 
-Minimal live distribution based on Debian 13 (trixie) that boots straight into
-openMSX in fullscreen, aimed at PCs from 2012 onwards, with legacy BIOS and
-UEFI x64 boot.
+Minimal 32-bit live distribution based on Debian 12 (bookworm) that boots
+straight into openMSX in fullscreen, aimed at x86 PCs with a 32-bit processor:
+from Socket 478 (Pentium 4 / early Celeron) up to the last 32-bit machines.
+It boots on legacy BIOS and on 32-bit UEFI (IA32).
 
-It ships openMSX **19.1**, the Ubuntu 24.04 "noble" package (compatible with
-Debian 13), instead of openMSX 20. The menus, machine profiles and USB
+For 64-bit PCs from 2012 onwards use the amd64 edition:
+[msxcorelive/MSXCore](https://github.com/msxcorelive/MSXCore).
+
+Debian 12 is the last Debian release with full i386 support, and openMSX
+**19.1** is the last upstream version that works on systems without OpenGL 2,
+so it is compiled from the official source tarball inside the image build
+(Debian 12 only packages openMSX 18.0). The menus, machine profiles and USB
 automount are specific to MSXCore Live.
 
 - Host (hostname): **MSXCORE**
@@ -20,14 +26,14 @@ The ISO and the USB image are built by GitHub Actions (see
 [Building on GitHub Actions](#building-on-github-actions)). These links always
 point to the **latest** build:
 
-| File                      | Size            | Purpose                             | Download |
-|---------------------------|-----------------|-------------------------------------|----------|
-| `msxcore-live.iso`        | 633,339,904 B   | Hybrid ISO (CD or USB, BIOS/UEFI)   | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.iso) |
-| `msxcore-live.img`        | 1,707,081,728 B | USB image (ISO + MSXMEDIA)          | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img) |
-| `msxcore-live.img.sha256` | 83 B            | SHA-256 checksum of the `.img`      | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/msxcore-live.img.sha256) |
-| `build.log`               | ~200 KB         | Build log                           | [download](https://github.com/msxcorelive/MSXCore/releases/latest/download/build.log) |
+| File                      | Purpose                                  | Download |
+|---------------------------|------------------------------------------|----------|
+| `msxcore-live.iso`        | Hybrid ISO (CD or USB, BIOS/UEFI 32-bit) | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.iso) |
+| `msxcore-live.img`        | USB image (ISO + MSXMEDIA)               | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.img) |
+| `msxcore-live.img.sha256` | SHA-256 checksum of the `.img`           | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.img.sha256) |
+| `build.log`               | Build log                                | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/build.log) |
 
-All versions, with dates and notes: [Releases](https://github.com/msxcorelive/MSXCore/releases).
+All versions, with dates and notes: [Releases](https://github.com/msxcorelive/MSXCore_x86/releases).
 
 Verify the download:
 
@@ -39,15 +45,17 @@ job summary on the Actions tab:
 
     sha256sum msxcore-live.iso
 
-`msxcore-live.img` is a sparse image: it takes ~600 MiB of real disk space even
-though its logical size is 1.6 GiB. `cache/` (~988 MiB) holds the packages and
-indexes needed to rebuild: it is **not** versioned or downloaded, the first
-build recreates it.
+`msxcore-live.img` is a sparse image: it takes only the ISO size of real disk
+space even though its logical size adds the MSXMEDIA partition. `cache/` holds
+the packages and indexes needed to rebuild: it is **not** versioned or
+downloaded, the first build recreates it.
 
 ## Boot
-- Boots on legacy BIOS and UEFI x64 (Secure Boot must be DISABLED)
-- Plain text menu, no theme: 5 second timeout to the "MSX - Live" entry; the
-  second entry is "MSX - Live (safe mode)"
+- Boots on legacy BIOS (syslinux) and on 32-bit UEFI IA32 (GRUB); Secure Boot
+  must be DISABLED. Most Socket 478 boards have no UEFI, so BIOS is the usual
+  path
+- Plain text menu, no theme: 5 second timeout to the "MSXCore x86 Live" entry;
+  the second entry is the safe mode
 - systemd starts `msx-kiosk.service` -> Xorg + openbox + fullscreen openMSX
 - If the graphical session exits, the service restarts it
 
@@ -79,9 +87,9 @@ cmdline parameter disables the autologin live-config would create by default,
 so tty2 asks for user and password as usual.
 
 ## Sound
-On boot the system mixer (ALSA) is set to **100 %** and unmuted: on some
-laptops the initial level leaves the sound almost inaudible and the kiosk has
-no volume control. openMSX keeps its own volume at the default value
+On boot the system mixer (ALSA) is set to **100 %** and unmuted: on old
+machines the initial level often leaves the sound almost inaudible and the
+kiosk has no volume control. openMSX keeps its own volume at the default value
 (**75 %**); it can be changed from the openMSX console (F10) with
 `set volume <0-100>`.
 
@@ -146,7 +154,7 @@ partition is set with the `DATA_MB` variable (1 GB by default):
     assets/udev/               USB automount rules
     assets/usb/                USB stick mount scripts
     assets/bootloaders/        syslinux (BIOS) menu template
-    vendor/openmsx19/          openMSX 19.1 .deb packages
+    vendor/openmsx19/          openMSX 19.1 source tarball
     config/package-lists/      system package lists
     config/hooks/live/         chroot customisation hooks
     config/includes.chroot/    files copied verbatim into the image
@@ -167,11 +175,13 @@ kept in the clean project: the next `build-msx.sh` recreates them from
 version. Both are plain repository files, nothing regenerates them.
 
 ## Build
-Requirements: WSL2 (Ubuntu/Debian) or Debian 13, root, ~8 GB free and, the
-first time, Internet access. `setup-msx.sh` installs the dependencies
-(xorriso, squashfs-tools, mtools, dosfstools, qemu-system-x86, ovmf, socat,
-imagemagick, etc.) and the Debian 13 `live-build` (the Ubuntu one does not
-support UEFI).
+Requirements: an amd64 host (WSL2 Ubuntu/Debian, Debian 12/13 or the GitHub
+runner) with IA32 emulation enabled, root, ~8 GB free plus ~2 GB during the
+openMSX compile, and Internet access the first time. `setup-msx.sh` installs
+the dependencies (xorriso, squashfs-tools, mtools, dosfstools, qemu-system-x86,
+grub-efi-ia32-bin, socat, imagemagick, etc.) and the Debian 13 `live-build`
+(the Ubuntu one does not support UEFI). No 32-bit cross toolchain is needed:
+the i386 chroot runs natively on the amd64 kernel.
 
     sudo ./setup-msx.sh              # dependencies + config/
     sudo ./build-msx.sh              # builds the ISO (log in build.log)
@@ -181,6 +191,15 @@ To publish those files as a GitHub release (needs the `gh` CLI authenticated):
 
     ./tools/publish-release.sh
 
+### openMSX 19.1 from source
+The hook `config/hooks/live/0051-openmsx19.hook.chroot` verifies the SHA-256 of
+`vendor/openmsx19/openmsx-19.1.tar.gz`, installs the build dependencies
+(g++, SDL2, SDL2_ttf, Tcl 8.6, libpng, zlib, GLEW, Ogg/Vorbis/Theora, ALSA),
+compiles and installs openMSX under `/opt/openMSX` (with the
+`/usr/local/bin/openmsx` symlink), checks that `openmsx --version` reports
+19.1, and then purges the compiler and headers so they do not end up in the
+image. Runtime libraries are already part of the package list.
+
 ## Cache and rebuilds
 `cache/` keeps what is needed to rebuild without downloading again:
 
@@ -189,11 +208,12 @@ To publish those files as a GitHub release (needs the `gh` CLI authenticated):
     cache/packages.binary/             binary phase packages
     cache/bootstrap/ (or .tar)         debootstrap base tree
     cache/contents.chroot/             file list cache
-    vendor/openmsx19/                  openMSX 19.1 .deb packages
+    vendor/openmsx19/                  openMSX 19.1 source tarball
 
 The build downloads through `apt-cacher-ng` (127.0.0.1:3142) and restores these
 caches, so a rebuild does not download already cached packages again. From
-scratch (no `chroot/`, no `binary/`) it takes about 10-15 minutes.
+scratch (no `chroot/`, no `binary/`) it takes about 20-30 minutes, most of it
+the openMSX compile.
 
 `apt-cacher-ng` is optional: if it is not listening, `build-msx.sh` moves
 `config/apt/apt.conf` aside and builds with the Debian mirrors directly;
@@ -201,26 +221,29 @@ scratch (no `chroot/`, no `binary/`) it takes about 10-15 minutes.
 
 ## QEMU tests
     ./tools/ver-iso.sh                  # validates the ISO without booting it
-    ./tools/test-iso.sh bios            # boots the ISO in QEMU (BIOS)
-    ./tools/test-iso.sh uefi            # boots the ISO in QEMU (UEFI)
+    ./tools/test-iso.sh bios            # boots the ISO in QEMU (BIOS, i386)
+    ./tools/test-iso.sh uefi            # boots the ISO in QEMU (UEFI IA32)
     ./tools/test-iso.sh stop            # stops the test instance
     ./tools/test-usb.sh bios|uefi       # tests msxcore-live.img as a USB stick
     ./tools/test-usb-hotplug.sh plug    # mounts a JUEGOS stick
     ./tools/test-usb-hotplug.sh unplug  # unplugs it and checks the cleanup
 
-Screenshots and test OCR output are left in `.test/`.
+The UEFI tests need the `ovmf-ia32` firmware (`OVMF32_CODE_4M.fd`); BIOS tests
+need nothing extra. Screenshots and test OCR output are left in `.test/`.
 
 ## Building on GitHub Actions
 `.github/workflows/build-iso.yml` builds the ISO and the USB image on an
-`ubuntu-24.04` runner (a full VM: root, `mount` and `mtools` available).
-apt-cacher-ng is not needed: `setup-msx.sh` notices the proxy is not listening
-and uses the Debian mirrors directly.
+`ubuntu-24.04` runner (a full VM: root, `mount` and `mtools` available, and the
+amd64 kernel runs the i386 chroot natively). apt-cacher-ng is not needed:
+`setup-msx.sh` notices the proxy is not listening and uses the Debian mirrors
+directly.
 
 1. On GitHub: **Actions** tab -> *Build ISO* -> **Run workflow**.
 2. Workflow inputs:
    - `data_mb`: size of the `MSXMEDIA` partition in the `.img` (1024 by default)
    - `publish`: create a Release with the artefacts (ticked by default)
-3. The job takes about 7 minutes: it downloads ~600 MB of Debian packages.
+3. The job takes about 25 minutes: it downloads ~500 MB of Debian packages and
+   compiles openMSX 19.1.
 4. Results:
    - **Release** tagged `live-AAAAMMDD-HHMMSS` with `msxcore-live.iso`,
      `msxcore-live.img`, `msxcore-live.img.sha256` and `build.log`

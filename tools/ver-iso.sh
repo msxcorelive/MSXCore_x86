@@ -16,7 +16,7 @@ xorriso -indev "$ISO" -report_el_torito plain 2>/dev/null
 
 echo "===== COMPONENTES CLAVE EN EL SQUASHFS ====="
 if [ -f "$SQ" ]; then
-    unsquashfs -ll "$SQ" 2>/dev/null | grep -E "usr/bin/openmsx$|usr/bin/openbox$|usr/bin/Xorg$|usr/bin/startx$|home/msx/.xinitrc$|getty@tty1.service.d/autologin.conf$"
+    unsquashfs -ll "$SQ" 2>/dev/null | grep -E "opt/openMSX/bin/openmsx$|usr/local/bin/openmsx$|usr/bin/openbox$|usr/bin/Xorg$|usr/bin/startx$|home/msx/.xinitrc$"
 else
     echo "squashfs no disponible en binary/"
 fi

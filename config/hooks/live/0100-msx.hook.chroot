@@ -52,14 +52,14 @@ chown -R msx:msx /home/msx
 chmod 755 /home/msx
 chmod +x /home/msx/.local/bin/start-openmsx.sh /home/msx/.xinitrc
 
-# Contrasena fija del kiosco (Debian 13 exige una contrasena robusta)
+# Contrasena fija del kiosco
 echo 'msx:msxcore' | chpasswd
 
 # La imagen final usa los mirrors reales; el proxy local es solo para el build
 cat > /etc/apt/sources.list <<'EOS'
-deb http://deb.debian.org/debian trixie main contrib non-free-firmware non-free
-deb http://deb.debian.org/debian trixie-updates main contrib non-free-firmware non-free
-deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware non-free
+deb http://deb.debian.org/debian bookworm main contrib non-free-firmware non-free
+deb http://deb.debian.org/debian bookworm-updates main contrib non-free-firmware non-free
+deb http://security.debian.org/debian-security bookworm-security main contrib non-free-firmware non-free
 EOS
 rm -f /etc/apt/apt.conf.d/*proxy* /etc/apt/apt.conf.d/*Proxy* 2>/dev/null || true
 

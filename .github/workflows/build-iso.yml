@@ -1,9 +1,10 @@
 name: Build ISO
 
-# Builds msxcore-live.iso + msxcore-live.img and publishes them in Releases.
-# The GitHub runner is a full VM (root, mount, mtools), so live-build works
-# exactly as it does in WSL or Debian; setup-msx.sh uses the Debian mirrors
-# directly because there is no apt-cacher-ng.
+# Builds the 32-bit msxcore-live.iso + msxcore-live.img and publishes them in
+# Releases. The GitHub runner is a full VM (root, mount, mtools), so live-build
+# works exactly as it does in WSL or Debian; setup-msx.sh uses the Debian
+# mirrors directly because there is no apt-cacher-ng. openMSX 19.1 is compiled
+# from source in the i386 chroot (Debian 12 only ships 18.0).
 
 on:
   workflow_dispatch:
@@ -28,7 +29,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4

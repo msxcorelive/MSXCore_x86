@@ -6,12 +6,14 @@
 set -uo pipefail
 
 MODE="${1:-plug}"
-IMG=/home/reytm2/MSXCore-Live/msxcore-live.img
-USB=/home/reytm2/juegos.img
-OUT=/home/reytm2/hotplug-$MODE
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+IMG="$ROOT/msxcore-live.img"
+USB="$ROOT/.test/juegos.img"
+OUT="$ROOT/.test/hotplug-$MODE"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 [ -f "$IMG" ] || { echo "ERROR: falta $IMG"; exit 1; }
+mkdir -p "$(dirname "$USB")"
 if [ ! -f "$USB" ]; then
     truncate -s 32M "$USB"
     mkfs.vfat -n JUEGOS "$USB" >/dev/null
@@ -20,7 +22,7 @@ if [ ! -f "$USB" ]; then
     echo "creada $USB (etiqueta JUEGOS)"
 fi
 
-qemu-system-x86_64 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max \
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max \
     -device qemu-xhci,id=xhci \
     -drive id=usbdisk,if=none,format=raw,file="$IMG" \
     -device usb-storage,drive=usbdisk,bootindex=1 \
@@ -74,7 +76,15 @@ sleep 2
 kill -9 "$QPID" 2>/dev/null
 
 echo "--- contenido de MSXMEDIA en la imagen ---"
-OFF=$((1220608 * 512))
+# La particion de medios es la entrada 3 del MBR; su LBA varia con la ISO
+START=$(python3 - "$IMG" <<'PY'
+import struct, sys
+with open(sys.argv[1], "rb") as f:
+    f.seek(446 + 2 * 16)
+    print(struct.unpack("<I", f.read(4))[0])
+PY
+)
+OFF=$((START * 512))
 export MTOOLS_SKIP_CHECK=1
 mdir -i "$IMG@@$OFF" ::/ 2>&1 | sed '/^$/d'
 echo "=== fin $MODE [$(date +%H:%M:%S)] ==="

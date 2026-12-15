@@ -1,5 +1,6 @@
 #!/bin/bash
-# Genera el proyecto live-build "MSXCore Live" (idempotente)
+# Genera el proyecto live-build "MSXCore Live x86" (idempotente)
+# Base: Debian 12 (bookworm) i386 + openMSX 19.1 compilado desde fuente.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -18,12 +19,13 @@ fi
 
 echo "[1/6] Dependencias de compilacion..."
 apt-get update -qq
-# NOTA: live-build se instala aparte desde Debian (paquete 1:20250505+deb13u1);
-# el de Ubuntu no soporta UEFI.
+# live-build se instala aparte desde Debian (paquete 1:20250505+deb13u1):
+# el de Ubuntu no soporta UEFI. Sirve igual para generar una imagen bookworm.
+# grub-efi-ia32-bin es el cargador UEFI de 32 bits (el de 64 bits no vale).
 apt-get install -y -qq --no-install-recommends \
   debootstrap xorriso squashfs-tools isolinux syslinux-common syslinux-utils \
-  mtools dosfstools grub-pc-bin grub-efi-amd64-bin librsvg2-bin \
-  qemu-system-x86 ovmf socat imagemagick \
+  mtools dosfstools grub-pc-bin grub-efi-ia32-bin librsvg2-bin \
+  qemu-system-x86 socat imagemagick \
   debian-archive-keyring ca-certificates
 
 # El live-build de Ubuntu no soporta UEFI: usar el de Debian 13
@@ -60,6 +62,8 @@ mkdir -p "$PROJ"/config/includes.chroot/usr/local/bin
 rm -rf "$PROJ"/config/includes.chroot/etc/systemd/system/getty@tty1.service.d
 
 echo "[3/6] Lista de paquetes..."
+# Nombres de paquete de bookworm (sin los sufijos t64 de trixie). Los
+# microcodigos de CPU son de amd64: en i386 solo tiene sentido intel-microcode.
 cat > "$PROJ"/config/package-lists/msx.list.chroot <<'EOF'
 systemd-sysv
 udev
@@ -69,6 +73,7 @@ keyboard-configuration
 locales
 ca-certificates
 sudo
+usbutils
 alsa-utils
 pciutils
 libusb-1.0-0
@@ -90,13 +95,13 @@ python3-xdg
 unclutter
 fonts-dejavu-core
 cbios
-libasound2t64
+libasound2
 alsa-ucm-conf
 alsa-topology-conf
 libgl1
 libglew2.2
 libogg0
-libpng16-16t64
+libpng16-16
 libsdl2-2.0-0
 libsdl2-ttf-2.0-0
 libtcl8.6
@@ -104,7 +109,6 @@ libtheora0
 libvorbis0a
 firmware-linux
 firmware-sof-signed
-alsa-firmware-loaders
 firmware-amd-graphics
 firmware-iwlwifi
 firmware-atheros
@@ -112,7 +116,6 @@ firmware-brcm80211
 firmware-realtek
 firmware-misc-nonfree
 intel-microcode
-amd64-microcode
 EOF
 
 echo "[4/6] Configuracion del sistema (includes)..."
@@ -385,59 +388,62 @@ cp "$PROJ"/assets/udev/99-usb-automount.rules "$PROJ"/config/includes.chroot/etc
 mkdir -p "$PROJ"/config/bootloaders/syslinux_common
 cp "$PROJ"/assets/bootloaders/live.cfg.in "$PROJ"/config/bootloaders/syslinux_common/live.cfg.in
 
-# openMSX 19.1: trixie solo empaqueta la 20, asi que se instalan los .deb
-# de Ubuntu 24.04 "noble" (compilados para libc6 >= 2.38, libasound2t64 y
-# libpng16-16t64, que trixie ya tiene). El resto de la distro no cambia.
+# openMSX 19.1: bookworm empaqueta la 18, asi que se compila desde el tarball
+# oficial (el ultimo que funciona sin OpenGL 2, ideal para GPUs de 32 bits).
 rm -f "$PROJ"/config/hooks/live/0050-openmsx19.hook.chroot
+rm -f "$PROJ"/config/hooks/live/0052-usbutils.hook.chroot
 rm -rf "$PROJ"/config/includes.chroot/opt/openmsx19
 mkdir -p "$PROJ"/config/includes.chroot/opt/openmsx19
-cp "$PROJ"/vendor/openmsx19/openmsx-data_*.deb \
-   "$PROJ"/vendor/openmsx19/openmsx_*.deb \
+cp "$PROJ"/vendor/openmsx19/openmsx-19.1.tar.gz \
    "$PROJ"/config/includes.chroot/opt/openmsx19/
 
 echo "[5/6] Hook de configuracion en el chroot..."
-# Instalacion de openMSX 19.1 (se ejecuta antes del hook 0100)
+# Compilacion de openMSX 19.1 (se ejecuta antes del hook 0100)
 cat > "$PROJ"/config/hooks/live/0051-openmsx19.hook.chroot <<'EOF'
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export LC_ALL=C
 
-cd /opt/openmsx19
-dpkg -i ./openmsx-data_*.deb ./openmsx_*.deb
+SOURCES="/opt/openmsx19"
+TARBALL="$SOURCES/openmsx-19.1.tar.gz"
+SHA256="979b1322215095d82d5ea4a455c5e089fcbc4916c0725d6362a15b7022c0e249"
 
-VERSION=$(dpkg-query -W -f='${Version}' openmsx)
+echo "== Verificando el tarball de openMSX 19.1 =="
+echo "$SHA256  $TARBALL" | sha256sum -c -
+
+# Dependencias de compilacion (se purgan al terminar; las bibliotecas de
+# ejecucion ya vienen en la lista de paquetes de la imagen).
+BUILD_DEPS="build-essential python3 pkg-config libsdl2-dev libsdl2-ttf-dev \
+tcl8.6-dev libpng-dev zlib1g-dev libglew-dev libogg-dev libvorbis-dev \
+libtheora-dev libasound2-dev libfreetype-dev libgl-dev"
+apt-get update
+apt-get install -y --no-install-recommends $BUILD_DEPS
+
+echo "== Compilando openMSX 19.1 =="
+cd /tmp
+tar xzf "$TARBALL"
+cd openmsx-19.1
+./configure
+JOBS=$(nproc 2>/dev/null || echo 2)
+make -j"$JOBS"
+make install
+
+VERSION=$(/usr/local/bin/openmsx --version | head -n1)
 echo "openMSX instalado: $VERSION"
 case "$VERSION" in
-    19.*) ;;
-    *) echo "ERROR: se esperaba openMSX 19.x y hay $VERSION" >&2; exit 1 ;;
+    *19.1*) ;;
+    *) echo "ERROR: se esperaba openMSX 19.1 y hay $VERSION" >&2; exit 1 ;;
 esac
 
-# Los .deb no se quedan en la imagen final
+# Los fuentes y las dependencias de compilacion no se quedan en la imagen
 cd /
-rm -rf /opt/openmsx19
+rm -rf /tmp/openmsx-19.1 "$TARBALL" "$SOURCES"
+apt-get purge -y --auto-remove $BUILD_DEPS
+apt-get clean
+rm -rf /var/lib/apt/lists/*
 EOF
 chmod +x "$PROJ"/config/hooks/live/0051-openmsx19.hook.chroot
-
-# lsusb (usbutils): el espejo local no puede descargarlo, se instala desde el
-# .deb vendorizado con un hook propio (ya con libusb-1.0-0 en el chroot).
-rm -rf "$PROJ"/config/includes.chroot/opt/lsusb
-mkdir -p "$PROJ"/config/includes.chroot/opt/lsusb
-cp "$PROJ"/vendor/usbutils/usbutils_*.deb "$PROJ"/config/includes.chroot/opt/lsusb/
-cat > "$PROJ"/config/hooks/live/0052-usbutils.hook.chroot <<'EOF'
-#!/bin/bash
-set -euo pipefail
-export DEBIAN_FRONTEND=noninteractive
-
-cd /opt/lsusb
-dpkg -i ./usbutils_*.deb
-
-command -v lsusb >/dev/null || { echo "ERROR: lsusb no quedo instalado" >&2; exit 1; }
-
-# El .deb no se queda en la imagen final
-cd /
-rm -rf /opt/lsusb
-EOF
-chmod +x "$PROJ"/config/hooks/live/0052-usbutils.hook.chroot
 
 cat > "$PROJ"/config/hooks/live/0100-msx.hook.chroot <<'EOF'
 #!/bin/bash
@@ -494,14 +500,14 @@ chown -R msx:msx /home/msx
 chmod 755 /home/msx
 chmod +x /home/msx/.local/bin/start-openmsx.sh /home/msx/.xinitrc
 
-# Contrasena fija del kiosco (Debian 13 exige una contrasena robusta)
+# Contrasena fija del kiosco
 echo 'msx:msxcore' | chpasswd
 
 # La imagen final usa los mirrors reales; el proxy local es solo para el build
 cat > /etc/apt/sources.list <<'EOS'
-deb http://deb.debian.org/debian trixie main contrib non-free-firmware non-free
-deb http://deb.debian.org/debian trixie-updates main contrib non-free-firmware non-free
-deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware non-free
+deb http://deb.debian.org/debian bookworm main contrib non-free-firmware non-free
+deb http://deb.debian.org/debian bookworm-updates main contrib non-free-firmware non-free
+deb http://security.debian.org/debian-security bookworm-security main contrib non-free-firmware non-free
 EOS
 rm -f /etc/apt/apt.conf.d/*proxy* /etc/apt/apt.conf.d/*Proxy* 2>/dev/null || true
 
@@ -522,19 +528,21 @@ cd "$PROJ"
 rm -rf "$PROJ"/config/binary "$PROJ"/config/bootstrap "$PROJ"/config/chroot \
        "$PROJ"/config/common "$PROJ"/config/source "$PROJ"/config/archives
 
-# Etiquetas de GRUB: "MSX - Live" en lugar de "Live system"
+# Etiquetas de GRUB: "MSXCore x86 Live" en lugar de "Live system"
 GRUBSCRIPT=/usr/lib/live/build/binary_grub_cfg
 if [ -f "$GRUBSCRIPT" ]; then
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR})"/Grub_live_menu_entry "MSX - Live"/' "$GRUBSCRIPT"
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSX - Live (modo seguro)"/' "$GRUBSCRIPT"
+    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR})"/Grub_live_menu_entry "MSXCore x86 Live"/' "$GRUBSCRIPT"
+    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSXCore x86 Live (modo seguro)"/' "$GRUBSCRIPT"
 fi
 
 # (el instalador de Debian esta desactivado en esta imagen)
-
+# i386 + bookworm: Debian 12 es la ultima version con soporte completo de 32
+# bits. Kernel 686-pae (Socket 478 en adelante); syslinux para BIOS y
+# grub-efi-ia32 para el UEFI de 32 bits.
 lb config \
   --mode debian \
-  --distribution trixie \
-  --architectures amd64 \
+  --distribution bookworm \
+  --architectures i386 \
   --binary-images iso-hybrid \
   --bootloaders "syslinux grub-efi" \
   --archive-areas "main contrib non-free-firmware non-free" \
@@ -551,11 +559,11 @@ lb config \
   --memtest none \
   --uefi-secure-boot disable \
   --firmware-chroot false \
-  --iso-application "MSXCore Live" \
-  --iso-preparer "MSXCore Live build" \
-  --iso-publisher "MSXCore Live" \
-  --iso-volume "MSXCORE" \
-  --linux-flavours amd64 \
+  --iso-application "MSXCore Live x86" \
+  --iso-preparer "MSXCore Live x86 build" \
+  --iso-publisher "MSXCore Live x86" \
+  --iso-volume "MSXCOREX86" \
+  --linux-flavours 686-pae \
   --apt-indices false \
   --apt-recommends false \
   --apt-source-archives false \

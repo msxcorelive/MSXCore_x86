@@ -1,17 +1,42 @@
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+export LC_ALL=C
 
-cd /opt/openmsx19
-dpkg -i ./openmsx-data_*.deb ./openmsx_*.deb
+SOURCES="/opt/openmsx19"
+TARBALL="$SOURCES/openmsx-19.1.tar.gz"
+SHA256="979b1322215095d82d5ea4a455c5e089fcbc4916c0725d6362a15b7022c0e249"
 
-VERSION=$(dpkg-query -W -f='${Version}' openmsx)
+echo "== Verificando el tarball de openMSX 19.1 =="
+echo "$SHA256  $TARBALL" | sha256sum -c -
+
+# Dependencias de compilacion (se purgan al terminar; las bibliotecas de
+# ejecucion ya vienen en la lista de paquetes de la imagen).
+BUILD_DEPS="build-essential python3 pkg-config libsdl2-dev libsdl2-ttf-dev \
+tcl8.6-dev libpng-dev zlib1g-dev libglew-dev libogg-dev libvorbis-dev \
+libtheora-dev libasound2-dev libfreetype-dev libgl-dev"
+apt-get update
+apt-get install -y --no-install-recommends $BUILD_DEPS
+
+echo "== Compilando openMSX 19.1 =="
+cd /tmp
+tar xzf "$TARBALL"
+cd openmsx-19.1
+./configure
+JOBS=$(nproc 2>/dev/null || echo 2)
+make -j"$JOBS"
+make install
+
+VERSION=$(/usr/local/bin/openmsx --version | head -n1)
 echo "openMSX instalado: $VERSION"
 case "$VERSION" in
-    19.*) ;;
-    *) echo "ERROR: se esperaba openMSX 19.x y hay $VERSION" >&2; exit 1 ;;
+    *19.1*) ;;
+    *) echo "ERROR: se esperaba openMSX 19.1 y hay $VERSION" >&2; exit 1 ;;
 esac
 
-# Los .deb no se quedan en la imagen final
+# Los fuentes y las dependencias de compilacion no se quedan en la imagen
 cd /
-rm -rf /opt/openmsx19
+rm -rf /tmp/openmsx-19.1 "$TARBALL" "$SOURCES"
+apt-get purge -y --auto-remove $BUILD_DEPS
+apt-get clean
+rm -rf /var/lib/apt/lists/*

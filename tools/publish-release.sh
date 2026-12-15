@@ -6,11 +6,11 @@
 # Uso:  ./tools/publish-release.sh
 #       TAG=live-20261214-120000 ./tools/publish-release.sh
 #       DATA_MB=2048 ./tools/publish-release.sh
-#       REPO=reytm2/MSXCore_LIVE ./tools/publish-release.sh
+#       REPO=reytm2/MSXCore_x86 ./tools/publish-release.sh
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
-REPO="${REPO:-${GITHUB_REPOSITORY:-msxcorelive/MSXCore}}"
+REPO="${REPO:-${GITHUB_REPOSITORY:-msxcorelive/MSXCore_x86}}"
 TAG="${TAG:-live-$(date -u +%Y%m%d-%H%M%S)}"
 FILES=(msxcore-live.iso msxcore-live.img msxcore-live.img.sha256 build.log)
 
@@ -36,7 +36,7 @@ if [ -n "${DATA_MB:-}" ]; then
     NOTES="${NOTES} Particion MSXMEDIA: ${DATA_MB} MiB."
 fi
 
-TITLE="MSXCore Live ${TAG#live-}"
+TITLE="MSXCore x86 Live ${TAG#live-}"
 
 gh release create "$TAG" \
     --repo "$REPO" \
