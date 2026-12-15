@@ -8,8 +8,9 @@ set -uo pipefail
 MODE="${1:-plug}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/msxcore-live.img"
-USB="$ROOT/.test/juegos.img"
-OUT="$ROOT/.test/hotplug-$MODE"
+BASE="${MSX_TEST_DIR:-$ROOT/.test}"
+USB="$BASE/juegos.img"
+OUT="$BASE/hotplug-$MODE"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
 [ -f "$IMG" ] || { echo "ERROR: falta $IMG"; exit 1; }

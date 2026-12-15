@@ -242,6 +242,10 @@ QEMU emula mal `vpgatherdd`, asi que `swrast_dri.so` se cae con SIGSEGV dentro
 de la VM. El hardware real Socket 478 tampoco tiene AVX2. Se puede cambiar con
 `QEMU_CPU=...`.
 
+Si el repo esta en una unidad de Windows (`/mnt/c/...` en WSL), QEMU no puede
+crear ahi su socket UNIX. Manda la salida de las pruebas a un sistema de
+ficheros Linux con `MSX_TEST_DIR=$HOME/msx-test ./tools/test-iso.sh bios`.
+
 `tools/ci-boot-test.sh` es la version sin pantalla que usa el workflow
 **Boot test**: descarga la ISO del ultimo Release, la arranca en QEMU, espera a
 que el kiosco lance openMSX y despues a que la pantalla muestre de verdad la

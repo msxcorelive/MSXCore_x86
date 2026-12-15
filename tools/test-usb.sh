@@ -6,7 +6,8 @@ set -uo pipefail
 MODE="${1:-bios}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMG="$ROOT/msxcore-live.img"
-OUT="$ROOT/.test/usb-$MODE"
+BASE="${MSX_TEST_DIR:-$ROOT/.test}"
+OUT="$BASE/usb-$MODE"
 
 if [ "$MODE" = "stop" ]; then
     for d in "$ROOT/.test/usb-bios" "$ROOT/.test/usb-uefi"; do

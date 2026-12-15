@@ -6,10 +6,13 @@ set -uo pipefail
 MODE="${1:-bios}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ISO="$ROOT/msxcore-live.iso"
-OUT="$ROOT/.test/$MODE"
+# En WSL con el repo en /mnt/c, los sockets UNIX no funcionan en DrvFs: se
+# puede mover la salida a ext4 con MSX_TEST_DIR=/ruta/en/linux.
+BASE="${MSX_TEST_DIR:-$ROOT/.test}"
+OUT="$BASE/$MODE"
 
 if [ "$MODE" = "stop" ]; then
-    for d in "$ROOT/.test/bios" "$ROOT/.test/uefi"; do
+    for d in "$BASE/bios" "$BASE/uefi"; do
         [ -f "$d/qemu.pid" ] && kill "$(cat "$d/qemu.pid")" 2>/dev/null
         rm -f "$d/qemu.pid"
     done
@@ -40,7 +43,7 @@ fi
 # provoca un SIGSEGV dentro de swrast_dri.so que el hardware real no tiene.
 CPU="${QEMU_CPU:-core2duo}"
 
-qemu-system-i386 -m 2048 -smp 2 -accel tcg -cpu "$CPU" $FW \
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" $FW \
     -cdrom "$ISO" -boot d -vga std -display none \
     -monitor unix:"$OUT/monitor.sock",server,nowait \
     -serial file:"$OUT/serial.log" \

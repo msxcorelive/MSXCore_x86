@@ -237,6 +237,10 @@ with `-cpu max`, llvmpipe picks its AVX2 paths and QEMU's TCG emulates
 `vpgatherdd` wrongly, so `swrast_dri.so` crashes with SIGSEGV inside the VM.
 Real Socket 478 hardware has no AVX2 either. Override with `QEMU_CPU=...`.
 
+If the repo lives on a Windows drive (`/mnt/c/...` under WSL), QEMU cannot
+create its UNIX socket there. Send the test output to a Linux filesystem with
+`MSX_TEST_DIR=$HOME/msx-test ./tools/test-iso.sh bios`.
+
 `tools/ci-boot-test.sh` is the headless version used by the **Boot test**
 workflow: it downloads the ISO from the latest Release, boots it in QEMU, waits
 for the kiosk to launch openMSX, then waits for the screen to actually show the
