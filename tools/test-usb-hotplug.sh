@@ -22,7 +22,10 @@ if [ ! -f "$USB" ]; then
     echo "creada $USB (etiqueta JUEGOS)"
 fi
 
-qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max \
+# CPU de la prueba: 32 bits de la epoca (SSE4.1, sin AVX2), ver test-iso.sh.
+CPU="${QEMU_CPU:-core2duo}"
+
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" \
     -device qemu-xhci,id=xhci \
     -drive id=usbdisk,if=none,format=raw,file="$IMG" \
     -device usb-storage,drive=usbdisk,bootindex=1 \

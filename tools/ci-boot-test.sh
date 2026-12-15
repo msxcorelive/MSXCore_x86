@@ -37,7 +37,12 @@ if [ "$MODE" = "uefi" ]; then
         -drive if=pflash,format=raw,file="$OUT/OVMF_VARS.fd")
 fi
 
-qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max "${FW[@]}" \
+# CPU de la prueba: 32 bits de la epoca (SSE4.1, sin AVX2). Con "-cpu max"
+# llvmpipe elige sus rutas AVX2 y QEMU emula mal vpgatherdd, que acaba en un
+# SIGSEGV dentro de swrast_dri.so que el hardware real no reproduce.
+CPU="${QEMU_CPU:-core2duo}"
+
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" "${FW[@]}" \
     -cdrom "$ISO" -boot d -vga std -display none \
     -monitor unix:"$OUT/monitor.sock",server,nowait \
     -serial file:"$OUT/serial.log" \

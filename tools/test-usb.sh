@@ -35,7 +35,10 @@ if [ "$MODE" = "uefi" ]; then
     FW="-drive if=pflash,format=raw,readonly=on,file=$CODE -drive if=pflash,format=raw,file=$OUT/OVMF_VARS.fd"
 fi
 
-qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu max -snapshot $FW \
+# CPU de la prueba: 32 bits de la epoca (SSE4.1, sin AVX2), ver test-iso.sh.
+CPU="${QEMU_CPU:-core2duo}"
+
+qemu-system-i386 -m 2048 -smp 2 -accel tcg,thread=multi -cpu "$CPU" -snapshot $FW \
     -device qemu-xhci,id=xhci \
     -drive id=usbdisk,if=none,format=raw,file="$IMG" \
     -device usb-storage,drive=usbdisk,bootindex=1 \
