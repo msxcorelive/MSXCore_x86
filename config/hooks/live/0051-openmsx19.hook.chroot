@@ -18,7 +18,9 @@ AFTER=/tmp/openmsx19-despues.list
 REMAIN=/tmp/openmsx19-restante.list
 
 save_pkgs() {
-    dpkg-query -W -f='${binary:Package}\n' | sed 's/:.*//' | sort -u > "$1"
+    dpkg-query -W -f='${Status}|${binary:Package}\n' 2>/dev/null \
+        | awk -F'|' '$1 == "install ok installed" {print $2}' \
+        | sed 's/:.*//' | sort -u > "$1"
 }
 
 echo "== Verificando el tarball de openMSX 19.1 =="
@@ -64,6 +66,14 @@ if [ -n "$NEW_PKGS" ]; then
     # Sin --auto-remove: se purga exactamente lo nuevo, nada mas.
     apt-get purge -y $NEW_PKGS
 fi
+
+# live-build ejecuta despues "apt-get remove --auto-remove --purge" para sus
+# paquetes temporales (grub-efi, mtools, squashfs-tools...). Si algun paquete
+# de la imagen estuviera marcado como automatico (openbox, fontconfig,
+# python3-xdg...), se lo llevaria por delante. Se marcan como manuales todos
+# los que ya estaban antes de compilar.
+echo "== Marcando como manuales los paquetes de la imagen =="
+apt-mark manual $(cat "$BEFORE") > /dev/null
 
 # La purga no puede haberse llevado nada que ya estuviera en la imagen.
 save_pkgs "$REMAIN"
