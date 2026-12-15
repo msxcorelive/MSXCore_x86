@@ -8,6 +8,9 @@ SQ="$ROOT/binary/live/filesystem.squashfs"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
 echo "===== TAMANO ====="
 [ -f "$ISO" ] || fail "ISO no encontrada: $ISO"
 ls -lh "$ISO"
@@ -16,18 +19,17 @@ echo "===== ESTRUCTURA RAIZ ====="
 xorriso -indev "$ISO" -find / -maxdepth 1 2>/dev/null
 
 echo "===== EL TORITO (BIOS + UEFI) ====="
-TORITO=$(xorriso -indev "$ISO" -report_el_torito plain 2>/dev/null)
-echo "$TORITO"
-echo "$TORITO" | grep -qi 'El Torito boot img' || fail "la ISO no tiene registro El Torito"
+xorriso -indev "$ISO" -report_el_torito plain 2>/dev/null | tee "$TMP/torito.txt"
+grep -qi 'El Torito boot img' "$TMP/torito.txt" || fail "la ISO no tiene registro El Torito"
 
 echo "===== COMPONENTES CLAVE EN EL SQUASHFS ====="
 [ -f "$SQ" ] || fail "squashfs no disponible en binary/"
-LIST=$(unsquashfs -ll "$SQ" 2>/dev/null)
-[ -n "$LIST" ] || fail "no se pudo leer $SQ"
+unsquashfs -ll "$SQ" > "$TMP/sq.txt" 2>/dev/null || fail "no se pudo leer $SQ"
+[ -s "$TMP/sq.txt" ] || fail "listado squashfs vacio"
 MISSING=""
 for f in opt/openMSX/bin/openmsx usr/local/bin/openmsx usr/bin/openbox usr/bin/Xorg \
          usr/bin/startx home/msx/.xinitrc usr/bin/fc-cache; do
-    if echo "$LIST" | grep -qE "squashfs-root/${f}( ->.*)?$"; then
+    if grep -qE "squashfs-root/${f}( ->.*)?$" "$TMP/sq.txt"; then
         echo "OK    $f"
     else
         echo "FALTA $f"
@@ -37,9 +39,8 @@ done
 [ -z "$MISSING" ] || fail "faltan componentes en el squashfs:$MISSING"
 
 echo "===== KERNEL E INITRD ====="
-LIVE=$(xorriso -indev "$ISO" -find /live -maxdepth 1 2>/dev/null)
-echo "$LIVE"
-echo "$LIVE" | grep -q '686-pae' || fail "no hay kernel 686-pae en /live"
-echo "$LIVE" | grep -q 'initrd' || fail "no hay initrd en /live"
+xorriso -indev "$ISO" -find /live -maxdepth 1 2>/dev/null | tee "$TMP/live.txt"
+grep -q '686-pae' "$TMP/live.txt" || fail "no hay kernel 686-pae en /live"
+grep -q 'initrd' "$TMP/live.txt" || fail "no hay initrd en /live"
 
 echo "OK: ISO verificada"
