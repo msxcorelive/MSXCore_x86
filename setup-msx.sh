@@ -408,12 +408,12 @@ launch() {
 
 say "=== $(date '+%F %T') arrancando openMSX (DISPLAY=${DISPLAY:-?}) ==="
 sleep 2
-say "Maquina por defecto: MSX2 (C-BIOS MSX2 EU)"
-launch MSX2_MSXCore
+say "Maquina por defecto: MSX1 (zerobas)"
+launch MSX1_MSXCore
 RC=$?
 if [ "$RC" -ne 0 ]; then
-    say "MSX2 no arranco (codigo $RC); usando C-BIOS del sistema"
-    launch C-BIOS_MSX2_EU
+    say "MSX1 no arranco (codigo $RC); usando C-BIOS MSX1 del sistema"
+    launch C-BIOS_MSX1_EU
     RC=$?
 fi
 if [ "$RC" -ne 0 ]; then

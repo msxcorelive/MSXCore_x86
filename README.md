@@ -21,7 +21,7 @@ MSXCore Live.
 
 - Host (hostname): **MSXCORE**
 - User: **msx** / Password: **msxcore**
-- Machine profiles: **MSX2_MSXCore** (C-BIOS, default) and **MSX1_MSXCore** (zerobas)
+- Machine profiles: **MSX1_MSXCore** (zerobas, default) and **MSX2_MSXCore** (C-BIOS)
 
 ## Minimum hardware requirements (32-bit edition)
 - **CPU**: 32-bit x86 (i686) with PAE support; practical floor is Socket 478
@@ -77,19 +77,19 @@ downloaded, the first build recreates it.
 - If the graphical session exits, the service restarts it
 
 ## Default MSX machine
-- Boots into **MSX2** with the `MSX2_MSXCore` profile (C-BIOS MSX2 EU)
+- Boots into **MSX1** with the `MSX1_MSXCore` profile (zerobas MSX1)
 - **F8** or the **Windows/Start key** open the quick menu: General Menu /
-  MSX2 C-BIOS (default) / MSX1 zerobas / Reset MSX / Close menu
+  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu
 - The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
   reaches the top of the screen
 - openMSX starts with `scanline 0` (scanlines disabled) for a clean pixel
   look; the rest of the openMSX video settings keep their defaults
 
 Available profiles:
-- `MSX2_MSXCore` (default): C-BIOS MSX2 EU profile (512 kB RAM, V9938,
-  RTC, MSX2 BASIC), with free C-BIOS ROMs
-- `MSX1_MSXCore`: zerobas MSX1 profile (64 kB RAM, TMS9929A, MSX1 BASIC),
-  with free zerobas ROMs
+- `MSX1_MSXCore` (default): zerobas MSX1 profile (64 kB RAM, TMS9929A,
+  MSX1 BASIC), with free zerobas ROMs
+- `MSX2_MSXCore`: C-BIOS MSX2 EU profile (512 kB RAM, V9938, RTC,
+  MSX2 BASIC), with free C-BIOS ROMs
 
 Both profiles use free firmware and include no proprietary ROMs. The
 licenses are in `/home/msx/.openMSX/share/licenses/`. Other machines can be

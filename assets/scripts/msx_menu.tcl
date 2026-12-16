@@ -1,7 +1,7 @@
 namespace eval msxmenu {}
 
 proc msxmenu::open {} {
-    set items [list "General Menu" "MSX2 C-BIOS (default)" "MSX1 zerobas" "Reset MSX" "Close menu"]
+    set items [list "General Menu" "MSX1 zerobas (default)" "MSX2 C-BIOS" "Reset MSX" "Close menu"]
     set def {
         execute msxmenu::action
         font-size 12
@@ -18,8 +18,8 @@ proc msxmenu::action {item} {
     osd_menu::menu_close_all
     switch -- $item {
         "General Menu"          { main_menu_toggle }
-        "MSX2 C-BIOS (default)" { machine MSX2_MSXCore }
-        "MSX1 zerobas"          { machine MSX1_MSXCore }
+        "MSX1 zerobas (default)" { machine MSX1_MSXCore }
+        "MSX2 C-BIOS"            { machine MSX2_MSXCore }
         "Reset MSX"             { reset }
     }
 }
