@@ -1,6 +1,7 @@
 #!/bin/bash
 # Genera msxcore-live.img: ISO hibrida (BIOS+UEFI) + particion FAT32 "MSXMEDIA"
-# con las carpetas ROM/CAS/DSK/UTILES, montada en /home/msx/msx-media.
+# con las carpetas ROM/CAS/DSK/UTILES y SYSBIOS (maquinas alternativas),
+# montada en /home/msx/msx-media.
 #
 # Uso:  sudo ./tools/make-usb-img.sh
 #       DATA_MB=2048 sudo ./tools/make-usb-img.sh    (particion de medios mayor)
@@ -13,6 +14,9 @@ DATA_MB="${DATA_MB:-1024}"
 LABEL="MSXMEDIA"
 
 [ -f "$ISO" ] || { echo "ERROR: falta $ISO (ejecuta build-msx.sh)"; exit 1; }
+for f in "$PROJ"/assets/sysbios/README.txt "$PROJ"/assets/sysbios/LEEME.txt; do
+    [ -f "$f" ] || { echo "ERROR: falta $f"; exit 1; }
+done
 for t in python3 mformat mmd mcopy mdir sha256sum; do
     command -v "$t" >/dev/null || { echo "ERROR: falta la herramienta $t"; exit 1; }
 done
@@ -50,7 +54,10 @@ PY
 OFF=$((START * 512))
 export MTOOLS_SKIP_CHECK=1 TZ=UTC
 mformat -i "$IMG@@$OFF" -F -v "$LABEL" -T "$DATA_SECTORS" ::
-mmd -i "$IMG@@$OFF" ::/ROM ::/CAS ::/DSK ::/UTILES
+mmd -i "$IMG@@$OFF" ::/ROM ::/CAS ::/DSK ::/UTILES ::/SYSBIOS
+mmd -i "$IMG@@$OFF" ::/SYSBIOS/machines ::/SYSBIOS/systemroms
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/LEEME.txt ::/SYSBIOS/LEEME.txt
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/README.txt ::/SYSBIOS/README.txt
 
 LEEME=$(mktemp)
 cat > "$LEEME" <<'TXT'
@@ -60,6 +67,7 @@ ROM/    ROMs de cartucho (.rom)
 CAS/    cintas (.cas)
 DSK/    discos (.dsk)
 UTILES/ cualquier otro fichero
+SYSBIOS/ maquinas MSX alternativas (ver SYSBIOS/LEEME.txt)
 
 Otras memorias USB que conectes al sistema aparecen como carpetas
 dentro de msx-media, con el nombre de su etiqueta.

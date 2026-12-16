@@ -1,5 +1,5 @@
 #!/bin/bash
-# Arranca openMSX: MSX2 por defecto, menu F8 y fallback a C-BIOS
+# Arranca openMSX: MSX2 (C-BIOS) por defecto, maquinas de SYSBIOS, menu F8
 LOG="$HOME/openmsx.log"
 exec >>"$LOG" 2>&1
 
@@ -17,6 +17,45 @@ dump() {
 /usr/local/bin/msx-volume-100.sh || true
 
 MENU="$HOME/.openMSX/share/scripts/msx_menu.tcl"
+MEDIA="$HOME/msx-media"
+MACHINES="$HOME/.openMSX/share/machines"
+SYSTEMROMS="$HOME/.openMSX/share/systemroms"
+
+# Enlaza las maquinas y ROMs que el usuario haya dejado en MSXMEDIA/SYSBIOS
+# para que openMSX las encuentre en .openMSX/share/machines y systemroms.
+# Espera un poco a que udev monte MSXMEDIA.
+setup_sysbios() {
+    local n=0 f d name
+    while [ ! -d "$MEDIA/SYSBIOS" ] && [ "$n" -lt 40 ]; do
+        sleep 0.25
+        n=$((n + 1))
+    done
+    if [ ! -d "$MEDIA/SYSBIOS" ]; then
+        say "SYSBIOS no disponible (MSXMEDIA no montada)"
+        return 0
+    fi
+    mkdir -p "$MACHINES" "$SYSTEMROMS"
+    if [ -d "$MEDIA/SYSBIOS/machines" ]; then
+        for f in "$MEDIA/SYSBIOS/machines"/*.xml; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f")
+            rm -f "$MACHINES/$name"
+            ln -s "$f" "$MACHINES/$name" || true
+        done
+        for d in "$MEDIA/SYSBIOS/machines"/*/; do
+            [ -d "$d" ] || continue
+            name=$(basename "$d")
+            rm -rf "$MACHINES/$name"
+            ln -s "${d%/}" "$MACHINES/$name" || true
+        done
+    fi
+    if [ -d "$MEDIA/SYSBIOS/systemroms" ]; then
+        rm -f "$SYSTEMROMS/SYSBIOS"
+        ln -s "$MEDIA/SYSBIOS/systemroms" "$SYSTEMROMS/SYSBIOS" || true
+    fi
+    say "SYSBIOS: maquinas y ROMs de MSXMEDIA enlazadas"
+}
+setup_sysbios
 
 # openMSX normal. En una imagen de diagnostico (/etc/msx-debug, con gdb
 # instalado) se arranca bajo gdb y la traza va a la consola serie: es la
@@ -46,12 +85,12 @@ launch() {
 
 say "=== $(date '+%F %T') arrancando openMSX (DISPLAY=${DISPLAY:-?}) ==="
 sleep 2
-say "Maquina por defecto: MSX2 (Philips NMS 8250)"
+say "Maquina por defecto: MSX2 (C-BIOS MSX2 EU)"
 launch MSX2_MSXCore
 RC=$?
 if [ "$RC" -ne 0 ]; then
-    say "MSX2 no arranco (codigo $RC); usando C-BIOS"
-    launch C-BIOS_MSX2
+    say "MSX2 no arranco (codigo $RC); usando C-BIOS del sistema"
+    launch C-BIOS_MSX2_EU
     RC=$?
 fi
 if [ "$RC" -ne 0 ]; then

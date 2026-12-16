@@ -21,7 +21,7 @@ MSXCore Live.
 
 - Host (hostname): **MSXCORE**
 - User: **msx** / Password: **msxcore**
-- Machine profiles: **MSX2_MSXCore** (default) and **MSX1_MSXCore**
+- Machine profiles: **MSX2_MSXCore** (C-BIOS, default) and **MSX1_MSXCore** (zerobas)
 
 ## Minimum hardware requirements (32-bit edition)
 - **CPU**: 32-bit x86 (i686) with PAE support; practical floor is Socket 478
@@ -77,17 +77,23 @@ downloaded, the first build recreates it.
 - If the graphical session exits, the service restarts it
 
 ## Default MSX machine
-- Boots into **MSX2** with the `MSX2_MSXCore` profile
+- Boots into **MSX2** with the `MSX2_MSXCore` profile (C-BIOS MSX2 EU)
 - **F8** or the **Windows/Start key** open the quick menu: General Menu /
-  MSX2 (default) / MSX1 / Reset MSX / Close menu
+  MSX2 C-BIOS (default) / MSX1 zerobas / Reset MSX / Close menu
 - The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
   reaches the top of the screen
 - openMSX starts with `scanline 0` (scanlines disabled) for a clean pixel
   look; the rest of the openMSX video settings keep their defaults
 
 Available profiles:
-- `MSX2_MSXCore` (default): MSX2 profile
-- `MSX1_MSXCore`: MSX1 profile
+- `MSX2_MSXCore` (default): C-BIOS MSX2 EU profile (512 kB RAM, V9938,
+  RTC, MSX2 BASIC), with free C-BIOS ROMs
+- `MSX1_MSXCore`: zerobas MSX1 profile (64 kB RAM, TMS9929A, MSX1 BASIC),
+  with free zerobas ROMs
+
+Both profiles use free firmware and include no proprietary ROMs. The
+licenses are in `/home/msx/.openMSX/share/licenses/`. Other machines can be
+loaded from the `SYSBIOS` folder of the media partition (see below).
 
 ## Keys and console
 - **F8** or the **Windows/Start key**: quick menu; **General Menu** (first
@@ -116,25 +122,44 @@ kiosk has no volume control. openMSX keeps its own volume at the default value
 The USB image (`msxcore-live.img`) includes a FAT32 partition labelled
 `MSXMEDIA` that is mounted at boot on `/home/msx/msx-media`. On startup the
 **empty** folders left behind by USB sticks from previous runs are removed;
-`ROM`, `CAS`, `DSK`, `UTILES`, folders with content and the sticks connected
-at that moment are kept. From Windows, macOS or Linux it shows up as a normal
-drive with these folders:
+`ROM`, `CAS`, `DSK`, `UTILES`, `SYSBIOS`, folders with content and the sticks
+connected at that moment are kept. From Windows, macOS or Linux it shows up
+as a normal drive with these folders:
 
-    ROM/    CAS/    DSK/    UTILES/
+    ROM/    CAS/    DSK/    UTILES/    SYSBIOS/
 
 Copy cartridge ROMs, tapes (CAS) and disks (DSK) there and they will be
 available in openMSX from the **Media** menu. Being FAT32 it can be written
 from any operating system. On Windows it appears as one more drive; if no
 letter is assigned automatically, assign one from Disk Management.
 
+### Alternative MSX machines (SYSBIOS)
+`SYSBIOS/` holds additional openMSX machine definitions and their ROMs, so
+they appear in the openMSX machine menu:
+
+    SYSBIOS/machines/       machine XML files (*.xml)
+    SYSBIOS/systemroms/     ROM files used by those machines
+    SYSBIOS/LEEME.txt       instructions (Spanish)
+    SYSBIOS/README.txt      instructions (English)
+
+Copy the machine XML into `SYSBIOS/machines/` and its ROMs into
+`SYSBIOS/systemroms/` (subfolders are allowed; openMSX finds ROMs by their
+SHA-1). If the XML uses relative paths, also copy its subfolder inside
+`SYSBIOS/machines/`. Then restart openMSX or the computer: the added machine
+can be selected with **F8 -> General Menu -> Hardware... -> Change Machine...**
+(also reachable from the top menu bar). At startup `start-openmsx.sh` links
+`SYSBIOS/machines/*.xml` (and subfolders) into `~/.openMSX/share/machines/`
+and `SYSBIOS/systemroms/` into `~/.openMSX/share/systemroms/SYSBIOS`.
+
 ## External USB devices
 Any other USB stick (vfat/exfat/ntfs/ext2-4), with or without a partition
 table, connected before or after boot is mounted automatically as a folder
 inside `/home/msx/msx-media`, using its label as name (or `sdb1` if it has
 none). A stick labelled `JUEGOS` shows up as `/home/msx/msx-media/JUEGOS`,
-next to `ROM`, `CAS`, `DSK` and `UTILES`, and can be opened from the openMSX
-**Media** menu. If the label matches one of those folders it is mounted as
-`USB-<label>` so it does not shadow them, and several sticks with the same
+next to `ROM`, `CAS`, `DSK`, `UTILES` and `SYSBIOS`, and can be opened from
+the openMSX **Media** menu. If the label matches one of those folders it is
+mounted as `USB-<label>` so it does not shadow them, and several sticks with
+the same
 label are numbered (`JUEGOS-2`, `JUEGOS-3`, ...). Unplugging the stick
 unmounts it and the empty folder disappears.
 
@@ -172,7 +197,10 @@ partition is set with the `DATA_MB` variable (1 GB by default):
 4. System changes will be stored there.
 
 ## Project layout
-    assets/machines/           openMSX machine profiles
+    assets/machines/           openMSX machine profiles (C-BIOS and zerobas)
+    assets/systemroms/         free firmware ROMs (C-BIOS and zerobas)
+    assets/licenses/           licenses of the free firmware
+    assets/sysbios/            SYSBIOS instructions copied to MSXMEDIA
     assets/scripts/            openMSX F8 menu
     assets/udev/               USB automount rules
     assets/usb/                USB stick mount scripts
@@ -351,3 +379,16 @@ hand:
 ## Legal notice
 openMSX is free software distributed under the GPL license. The names and
 trademarks of the MSX machines belong to their respective owners.
+
+MSXCore Live includes no proprietary MSX BIOS/ROM files. The built-in
+profiles use free firmware only:
+
+- `MSX2_MSXCore`: C-BIOS 0.29 (MSX2 EU machine definition and ROMs, from
+  openMSX 19.1 `Contrib/cbios/`), distributed under the C-BIOS license.
+- `MSX1_MSXCore`: zerobas MSX1 BASIC (https://github.com/andete/zerobas),
+  BSD 2-Clause, including C-BIOS parts under the C-BIOS license.
+
+The complete license texts are copied with the image into
+`/home/msx/.openMSX/share/licenses/` and stored in the repository under
+`assets/licenses/`. ROMs and machine definitions that you add yourself into
+the `SYSBIOS/` folder of `MSXMEDIA` are your responsibility.

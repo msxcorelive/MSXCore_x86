@@ -322,7 +322,7 @@ ln -sf /etc/systemd/system/msx-media-cleanup.service \
 
 cat > "$PROJ"/config/includes.chroot/home/msx/.local/bin/start-openmsx.sh <<'EOF'
 #!/bin/bash
-# Arranca openMSX: MSX2 por defecto, menu F8 y fallback a C-BIOS
+# Arranca openMSX: MSX2 (C-BIOS) por defecto, maquinas de SYSBIOS, menu F8
 LOG="$HOME/openmsx.log"
 exec >>"$LOG" 2>&1
 
@@ -340,6 +340,45 @@ dump() {
 /usr/local/bin/msx-volume-100.sh || true
 
 MENU="$HOME/.openMSX/share/scripts/msx_menu.tcl"
+MEDIA="$HOME/msx-media"
+MACHINES="$HOME/.openMSX/share/machines"
+SYSTEMROMS="$HOME/.openMSX/share/systemroms"
+
+# Enlaza las maquinas y ROMs que el usuario haya dejado en MSXMEDIA/SYSBIOS
+# para que openMSX las encuentre en .openMSX/share/machines y systemroms.
+# Espera un poco a que udev monte MSXMEDIA.
+setup_sysbios() {
+    local n=0 f d name
+    while [ ! -d "$MEDIA/SYSBIOS" ] && [ "$n" -lt 40 ]; do
+        sleep 0.25
+        n=$((n + 1))
+    done
+    if [ ! -d "$MEDIA/SYSBIOS" ]; then
+        say "SYSBIOS no disponible (MSXMEDIA no montada)"
+        return 0
+    fi
+    mkdir -p "$MACHINES" "$SYSTEMROMS"
+    if [ -d "$MEDIA/SYSBIOS/machines" ]; then
+        for f in "$MEDIA/SYSBIOS/machines"/*.xml; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f")
+            rm -f "$MACHINES/$name"
+            ln -s "$f" "$MACHINES/$name" || true
+        done
+        for d in "$MEDIA/SYSBIOS/machines"/*/; do
+            [ -d "$d" ] || continue
+            name=$(basename "$d")
+            rm -rf "$MACHINES/$name"
+            ln -s "${d%/}" "$MACHINES/$name" || true
+        done
+    fi
+    if [ -d "$MEDIA/SYSBIOS/systemroms" ]; then
+        rm -f "$SYSTEMROMS/SYSBIOS"
+        ln -s "$MEDIA/SYSBIOS/systemroms" "$SYSTEMROMS/SYSBIOS" || true
+    fi
+    say "SYSBIOS: maquinas y ROMs de MSXMEDIA enlazadas"
+}
+setup_sysbios
 
 # openMSX normal. En una imagen de diagnostico (/etc/msx-debug, con gdb
 # instalado) se arranca bajo gdb y la traza va a la consola serie: es la
@@ -369,12 +408,12 @@ launch() {
 
 say "=== $(date '+%F %T') arrancando openMSX (DISPLAY=${DISPLAY:-?}) ==="
 sleep 2
-say "Maquina por defecto: MSX2 (Philips NMS 8250)"
+say "Maquina por defecto: MSX2 (C-BIOS MSX2 EU)"
 launch MSX2_MSXCore
 RC=$?
 if [ "$RC" -ne 0 ]; then
-    say "MSX2 no arranco (codigo $RC); usando C-BIOS"
-    launch C-BIOS_MSX2
+    say "MSX2 no arranco (codigo $RC); usando C-BIOS del sistema"
+    launch C-BIOS_MSX2_EU
     RC=$?
 fi
 if [ "$RC" -ne 0 ]; then
@@ -389,22 +428,26 @@ EOF
 chmod +x "$PROJ"/config/includes.chroot/home/msx/.local/bin/start-openmsx.sh
 chmod +x "$PROJ"/config/includes.chroot/home/msx/.xinitrc
 
-# ROMs, perfiles de maquina, menu F8, reglas udev y menu syslinux
+# ROMs libres, perfiles de maquina, menu F8, reglas udev y menu syslinux
 # Se borran los destinos para no arrastrar ficheros de builds anteriores
-# (p. ej. FMPAC.ROM o MSXDOS2.ROM, que ya no deben incluirse).
+# (p. ej. FMPAC.ROM, MSXDOS2.ROM o las antiguas ROMs propietarias, que ya no
+# deben incluirse).
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts
+rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts
+mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/screenshots
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openmsx
 rm -rf "$PROJ"/config/includes.chroot/home/msx/msx-media
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/msx-media
-cp "$PROJ"/assets/systemroms/*.ROM "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms/
+cp "$PROJ"/assets/systemroms/*.rom "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms/
 cp "$PROJ"/assets/machines/*.xml "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines/
 cp "$PROJ"/assets/scripts/msx_menu.tcl "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts/
+cp "$PROJ"/assets/licenses/* "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses/
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/persistent
 chown -R 1000:1000 "$PROJ"/config/includes.chroot/home/msx
 
@@ -571,6 +614,14 @@ fi
 rm -f /home/msx/.openMSX/share/systemroms/FMPAC.ROM \
       /home/msx/.openMSX/share/systemroms/MSXDOS2.ROM \
       /home/msx/msx-media/FMPAC.ROM /home/msx/msx-media/MSXDOS2.ROM
+# ROMs propietarias del proyecto antiguo: no deben quedar restos en el chroot
+rm -f /home/msx/.openMSX/share/systemroms/MSX.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2EXT.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2P.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2PEXT.ROM \
+      /home/msx/.openMSX/share/systemroms/DISK.ROM \
+      /home/msx/.openMSX/share/systemroms/KANJI.ROM
 
 # El montaje de MSXMEDIA lo gestiona udev, no fstab
 sed -i '/MSXMEDIA/d' /etc/fstab 2>/dev/null || true

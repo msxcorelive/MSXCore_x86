@@ -53,6 +53,38 @@ for re in '(usr/)?bin/ntfs-3g' '(usr/)?sbin/mount\.ntfs'; do
         MISSING="$MISSING $re"
     fi
 done
+
+echo "===== FIRMWARE LIBRE Y PERFILES DE MAQUINA ====="
+for f in \
+    home/msx/.openMSX/share/machines/MSX1_MSXCore.xml \
+    home/msx/.openMSX/share/machines/MSX2_MSXCore.xml \
+    home/msx/.openMSX/share/scripts/msx_menu.tcl \
+    home/msx/.local/bin/start-openmsx.sh \
+    home/msx/.openMSX/share/systemroms/zerobas-main-eu.rom \
+    home/msx/.openMSX/share/systemroms/cbios_logo_msx1.rom \
+    home/msx/.openMSX/share/systemroms/sub.rom \
+    home/msx/.openMSX/share/systemroms/cbios_main_msx2_eu.rom \
+    home/msx/.openMSX/share/systemroms/cbios_logo_msx2.rom \
+    home/msx/.openMSX/share/systemroms/cbios_sub.rom \
+    home/msx/.openMSX/share/licenses/README.txt \
+    home/msx/.openMSX/share/licenses/zerobas-LICENSE.txt \
+    home/msx/.openMSX/share/licenses/C-BIOS-README.txt; do
+    if grep -qF "squashfs-root/$f" "$TMP/sq.txt"; then
+        echo "OK    $f"
+    else
+        echo "FALTA $f"
+        MISSING="$MISSING $f"
+    fi
+done
+# Las ROMs propietarias del proyecto antiguo no deben estar en la imagen
+for f in MSX.ROM MSX2.ROM MSX2EXT.ROM MSX2P.ROM MSX2PEXT.ROM DISK.ROM KANJI.ROM; do
+    if grep -qF "squashfs-root/home/msx/.openMSX/share/systemroms/$f" "$TMP/sq.txt"; then
+        echo "FALTA: ROM propietaria presente: $f"
+        MISSING="$MISSING ROM-propietaria:$f"
+    else
+        echo "OK    sin ROM propietaria $f"
+    fi
+done
 [ -z "$MISSING" ] || fail "faltan componentes en el squashfs:$MISSING"
 
 echo "===== KERNEL E INITRD ====="

@@ -27,7 +27,7 @@ name=$(printf '%s' "$label" | tr -c 'A-Za-z0-9._-' '-' | sed -e 's/^[-.]*//' -e 
 # No tapar las carpetas de datos que ya hay en MSXMEDIA (FAT no distingue
 # mayusculas, asi que la comprobacion tambien las ignora)
 case "${name^^}" in
-    ROM|CAS|DSK|UTILES) name="USB-$name" ;;
+    ROM|CAS|DSK|UTILES|SYSBIOS) name="USB-$name" ;;
 esac
 
 # Si el nombre ya esta usado por otra memoria, se numera

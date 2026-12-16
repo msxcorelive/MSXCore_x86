@@ -12,7 +12,7 @@ t="${1:-}"
 
 # Nunca tocar las carpetas de datos ni la raiz
 case "$t" in
-    "$BASE"|"$BASE/ROM"|"$BASE/CAS"|"$BASE/DSK"|"$BASE/UTILES") exit 0 ;;
+    "$BASE"|"$BASE/ROM"|"$BASE/CAS"|"$BASE/DSK"|"$BASE/UTILES"|"$BASE/SYSBIOS") exit 0 ;;
     "$BASE"/*) ;;
     *) exit 0 ;;
 esac

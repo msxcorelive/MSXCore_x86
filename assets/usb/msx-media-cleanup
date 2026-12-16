@@ -2,7 +2,7 @@
 # Limpia carpetas residuales en la particion MSXMEDIA al arrancar.
 #
 # Se conservan:
-#   - las carpetas de datos por defecto (ROM, CAS, DSK, UTILES)
+#   - las carpetas de datos por defecto (ROM, CAS, DSK, UTILES, SYSBIOS)
 #   - las carpetas que son un punto de montaje activo (memoria USB conectada)
 #   - las carpetas que tienen cualquier contenido
 # Solo se borran carpetas VACIAS que no encajan en lo anterior: restos que
@@ -31,7 +31,7 @@ for d in "$BASE"/*/; do
 
     # Carpetas de datos del sistema: nunca se tocan
     case "$name" in
-        ROM|CAS|DSK|UTILES) continue ;;
+        ROM|CAS|DSK|UTILES|SYSBIOS) continue ;;
     esac
 
     # Memoria montada en este momento: se conserva

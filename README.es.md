@@ -21,7 +21,7 @@ perfiles de maquina y el automontaje USB son propios de MSXCore Live.
 
 - Equipo (hostname): **MSXCORE**
 - Usuario: **msx** / Contrasena: **msxcore**
-- Perfiles de maquina: **MSX2_MSXCore** (por defecto) y **MSX1_MSXCore**
+- Perfiles de maquina: **MSX2_MSXCore** (C-BIOS, por defecto) y **MSX1_MSXCore** (zerobas)
 
 ## Requisitos minimos de hardware (edicion de 32 bits)
 - **CPU**: x86 de 32 bits (i686) con soporte PAE; el minimo practico es Socket
@@ -78,17 +78,24 @@ regenera el primer build.
 - Si la sesion grafica se cierra, el servicio la reinicia sola
 
 ## Maquina MSX por defecto
-- Arranca en **MSX2** con el perfil `MSX2_MSXCore`
+- Arranca en **MSX2** con el perfil `MSX2_MSXCore` (C-BIOS MSX2 EU)
 - **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu /
-  MSX2 (default) / MSX1 / Reset MSX / Close menu
+  MSX2 C-BIOS (default) / MSX1 zerobas / Reset MSX / Close menu
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
 - openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
   limpia; el resto de ajustes de video de openMSX quedan por defecto
 
 Perfiles disponibles:
-- `MSX2_MSXCore` (por defecto): perfil MSX2
-- `MSX1_MSXCore`: perfil MSX1
+- `MSX2_MSXCore` (por defecto): perfil C-BIOS MSX2 EU (512 kB RAM, V9938,
+  RTC, BASIC MSX2), con ROMs libres de C-BIOS
+- `MSX1_MSXCore`: perfil zerobas MSX1 (64 kB RAM, TMS9929A, BASIC MSX1),
+  con ROMs libres de zerobas
+
+Ambos perfiles usan firmware libre y no incluyen ROMs propietarias. Las
+licencias estan en `/home/msx/.openMSX/share/licenses/`. Se pueden cargar
+otras maquinas desde la carpeta `SYSBIOS` de la particion de medios (ver mas
+abajo).
 
 ## Teclas y consola
 - **F8** o la **tecla Windows/Start**: menu rapido; **General Menu** (primera
@@ -116,28 +123,47 @@ el valor por defecto (**75 %**); se puede cambiar desde la consola de openMSX
 La imagen para USB (`msxcore-live.img`) incluye una particion FAT32 con etiqueta
 `MSXMEDIA` que se monta al arrancar en `/home/msx/msx-media`. Al inicio se
 borran las carpetas **vacias** que hayan dejado memorias USB de ejecuciones
-anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, las carpetas con
-contenido y las de memorias conectadas en ese momento. Desde Windows,
-macOS o Linux aparece como una unidad normal con estas carpetas:
+anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, `SYSBIOS`, las
+carpetas con contenido y las de memorias conectadas en ese momento. Desde
+Windows, macOS o Linux aparece como una unidad normal con estas carpetas:
 
-    ROM/    CAS/    DSK/    UTILES/
+    ROM/    CAS/    DSK/    UTILES/    SYSBIOS/
 
 Copia ahi las ROMs de cartucho, las cintas (CAS) y los discos (DSK) y estaran
 disponibles en openMSX desde el menu **Media**. Al ser FAT32 se puede escribir
 desde cualquier sistema operativo. En Windows aparece como una unidad mas; si
 no se le asigna letra automaticamente, asignala desde Administracion de discos.
 
+### Maquinas MSX alternativas (SYSBIOS)
+`SYSBIOS/` contiene definiciones de maquina de openMSX y sus ROMs, para que
+aparezcan en el menu de maquinas de openMSX:
+
+    SYSBIOS/machines/       ficheros XML de maquina (*.xml)
+    SYSBIOS/systemroms/     ficheros ROM que usan esas maquinas
+    SYSBIOS/LEEME.txt       instrucciones (castellano)
+    SYSBIOS/README.txt      instrucciones (ingles)
+
+Copia el XML de la maquina en `SYSBIOS/machines/` y sus ROMs en
+`SYSBIOS/systemroms/` (se permiten subcarpetas; openMSX localiza las ROMs por
+su SHA-1). Si el XML usa rutas relativas, copia tambien su subcarpeta dentro
+de `SYSBIOS/machines/`. Despues reinicia openMSX o el equipo: la maquina
+anadida se selecciona con **F8 -> General Menu -> Hardware... -> Change
+Machine...** (tambien desde la barra de menu superior). Al arrancar,
+`start-openmsx.sh` enlaza `SYSBIOS/machines/*.xml` (y sus subcarpetas) en
+`~/.openMSX/share/machines/` y `SYSBIOS/systemroms/` en
+`~/.openMSX/share/systemroms/SYSBIOS`.
+
 ## Dispositivos USB externos
 Cualquier otra memoria USB (vfat/exfat/ntfs/ext2-4), con o sin tabla de
 particiones, que se conecte antes o despues del arranque se monta sola como
 una carpeta dentro de `/home/msx/msx-media`, usando el nombre de su etiqueta
 (o `sdb1` si no tiene). Un pendrive etiquetado `JUEGOS` aparece en
-`/home/msx/msx-media/JUEGOS`, junto a `ROM`, `CAS`, `DSK` y `UTILES`, y se
-puede abrir desde el menu **Media** de openMSX. Si la etiqueta coincide con
-una de esas carpetas se monta como `USB-<etiqueta>` para no taparlas, y si
-hay varias memorias con la misma etiqueta se numeran (`JUEGOS-2`,
-`JUEGOS-3`, ...). Al desconectar la memoria se desmonta y la carpeta vacia
-desaparece.
+`/home/msx/msx-media/JUEGOS`, junto a `ROM`, `CAS`, `DSK`, `UTILES` y
+`SYSBIOS`, y se puede abrir desde el menu **Media** de openMSX. Si la
+etiqueta coincide con una de esas carpetas se monta como `USB-<etiqueta>`
+para no taparlas, y si hay varias memorias con la misma etiqueta se numeran
+(`JUEGOS-2`, `JUEGOS-3`, ...). Al desconectar la memoria se desmonta y la
+carpeta vacia desaparece.
 
 NTFS se monta con `ntfs-3g` (el kernel i386 de Debian 12 no trae el modulo
 `ntfs3`). Si Windows dejo el volumen sucio o hibernado, el montaje se reintenta
@@ -173,7 +199,10 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
 4. Los cambios del sistema se guardaran ahi.
 
 ## Estructura del proyecto
-    assets/machines/           perfiles de maquina de openMSX
+    assets/machines/           perfiles de maquina de openMSX (C-BIOS y zerobas)
+    assets/systemroms/         ROMs de firmware libre (C-BIOS y zerobas)
+    assets/licenses/           licencias del firmware libre
+    assets/sysbios/            instrucciones de SYSBIOS copiadas a MSXMEDIA
     assets/scripts/            menu F8 de openMSX
     assets/udev/               reglas de automontaje USB
     assets/usb/                scripts de montaje de memorias USB
@@ -361,3 +390,16 @@ hook. Hay que marcarlos a mano:
 ## Nota legal
 openMSX es software libre distribuido bajo licencia GPL. Los nombres y
 marcas de las maquinas MSX pertenecen a sus respectivos titulares.
+
+MSXCore Live no incluye ficheros BIOS/ROM propietarios de MSX. Los perfiles
+integrados usan solo firmware libre:
+
+- `MSX2_MSXCore`: C-BIOS 0.29 (definicion de maquina y ROMs MSX2 EU, de
+  openMSX 19.1 `Contrib/cbios/`), distribuido bajo la licencia C-BIOS.
+- `MSX1_MSXCore`: zerobas MSX1 BASIC (https://github.com/andete/zerobas),
+  BSD 2-Clause, con partes de C-BIOS bajo la licencia C-BIOS.
+
+Los textos completos de las licencias se copian en la imagen en
+`/home/msx/.openMSX/share/licenses/` y estan en el repositorio en
+`assets/licenses/`. Las ROMs y definiciones de maquina que anadas por tu
+cuenta en la carpeta `SYSBIOS/` de `MSXMEDIA` son responsabilidad tuya.

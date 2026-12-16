@@ -42,6 +42,14 @@ fi
 rm -f /home/msx/.openMSX/share/systemroms/FMPAC.ROM \
       /home/msx/.openMSX/share/systemroms/MSXDOS2.ROM \
       /home/msx/msx-media/FMPAC.ROM /home/msx/msx-media/MSXDOS2.ROM
+# ROMs propietarias del proyecto antiguo: no deben quedar restos en el chroot
+rm -f /home/msx/.openMSX/share/systemroms/MSX.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2EXT.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2P.ROM \
+      /home/msx/.openMSX/share/systemroms/MSX2PEXT.ROM \
+      /home/msx/.openMSX/share/systemroms/DISK.ROM \
+      /home/msx/.openMSX/share/systemroms/KANJI.ROM
 
 # El montaje de MSXMEDIA lo gestiona udev, no fstab
 sed -i '/MSXMEDIA/d' /etc/fstab 2>/dev/null || true
