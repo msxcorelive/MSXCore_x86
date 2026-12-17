@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prueba de arranque para CI: arranca msxcore-live.iso en QEMU (sin pantalla),
+# Prueba de arranque para CI: arranca msxcore-live-x86.iso en QEMU (sin pantalla),
 # espera a que el kiosco lance openMSX y falla si no llega o si openMSX muere.
 #
 # Uso: ./tools/ci-boot-test.sh [bios|uefi] [minutos_de_espera] [segundos_max_pantalla]
@@ -9,7 +9,7 @@ MODE="${1:-bios}"
 MAX_MIN="${2:-15}"
 HOLD="${3:-120}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ISO="$ROOT/msxcore-live.iso"
+ISO="$ROOT/msxcore-live-x86.iso"
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"
 OUT="$BASE/ci-$MODE"
 

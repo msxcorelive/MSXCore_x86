@@ -2,7 +2,7 @@ name: Boot test
 
 # Boots the ISO published in a Release in QEMU (BIOS or UEFI IA32) and checks
 # that the kiosk really reaches openMSX. It does not rebuild anything: it
-# downloads msxcore-live.iso from the Release and runs tools/ci-boot-test.sh.
+# downloads msxcore-live-x86.iso from the Release and runs tools/ci-boot-test.sh.
 
 on:
   workflow_dispatch:
@@ -45,11 +45,11 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           if [ -n "$TAG" ]; then
-            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern msxcore-live.iso
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern msxcore-live-x86.iso
           else
-            gh release download --repo "$GITHUB_REPOSITORY" --pattern msxcore-live.iso
+            gh release download --repo "$GITHUB_REPOSITORY" --pattern msxcore-live-x86.iso
           fi
-          ls -lh msxcore-live.iso
+          ls -lh msxcore-live-x86.iso
 
       - name: Boot and wait for openMSX
         run: ./tools/ci-boot-test.sh "${{ inputs.mode }}" "${{ inputs.wait_minutes }}"

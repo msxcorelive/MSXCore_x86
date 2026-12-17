@@ -92,7 +92,7 @@ fi
 # live-build siempre deja live-image-i386.hybrid.iso; lo publicamos con
 # el nombre del producto.
 if [ -f "$PROJ"/live-image-i386.hybrid.iso ]; then
-    mv -f "$PROJ"/live-image-i386.hybrid.iso "$PROJ"/msxcore-live.iso
+    mv -f "$PROJ"/live-image-i386.hybrid.iso "$PROJ"/msxcore-live-x86.iso
 fi
-ls -lh "$PROJ"/msxcore-live.iso >> "$LOG" 2>&1 || true
+ls -lh "$PROJ"/msxcore-live-x86.iso >> "$LOG" 2>&1 || true
 exit $RC

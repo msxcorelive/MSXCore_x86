@@ -1,8 +1,8 @@
 # Artefactos generados (imagenes ISO/USB, logs de compilacion)
 /download/
-/msxcore-live.img
-/msxcore-live.iso
-/msxcore-live.img.sha256
+/msxcore-live-*.img
+/msxcore-live-*.iso
+/msxcore-live-*.img.sha256
 build.log
 
 # Caches de live-build y del proxy apt

@@ -5,7 +5,7 @@ set -uo pipefail
 
 MODE="${1:-bios}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ISO="$ROOT/msxcore-live.iso"
+ISO="$ROOT/msxcore-live-x86.iso"
 # En WSL con el repo en /mnt/c, los sockets UNIX no funcionan en DrvFs: se
 # puede mover la salida a ext4 con MSX_TEST_DIR=/ruta/en/linux.
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"

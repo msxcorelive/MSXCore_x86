@@ -1,5 +1,5 @@
 #!/bin/bash
-# Genera msxcore-live.img: ISO hibrida (BIOS+UEFI) + particion FAT32 "MSXMEDIA"
+# Genera msxcore-live-x86.img: ISO hibrida (BIOS+UEFI) + particion FAT32 "MSXMEDIA"
 # con las carpetas ROM/CAS/DSK/UTILES y SYSBIOS (maquinas alternativas),
 # montada en /home/msx/msx-media.
 #
@@ -8,8 +8,8 @@
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
-ISO="$PROJ/msxcore-live.iso"
-IMG="${IMG:-$PROJ/msxcore-live.img}"
+ISO="$PROJ/msxcore-live-x86.iso"
+IMG="${IMG:-$PROJ/msxcore-live-x86.img}"
 DATA_MB="${DATA_MB:-1024}"
 LABEL="MSXMEDIA"
 

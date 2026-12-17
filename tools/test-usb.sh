@@ -1,12 +1,12 @@
 #!/bin/bash
-# Prueba la imagen USB de 32 bits (msxcore-live.img) en QEMU como disco USB.
+# Prueba la imagen USB de 32 bits (msxcore-live-x86.img) en QEMU como disco USB.
 # Uso: tools/test-usb.sh bios | uefi | stop
 set -uo pipefail
 
 MODE="${1:-bios}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live.img
-IMG="${IMG:-$ROOT/msxcore-live.img}"
+# La imagen puede estar en otra ruta: IMG=/ruta/msxcore-live-x86.img
+IMG="${IMG:-$ROOT/msxcore-live-x86.img}"
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"
 OUT="$BASE/usb-$MODE"
 

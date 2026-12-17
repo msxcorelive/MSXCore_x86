@@ -1,12 +1,12 @@
 #!/bin/bash
-# Graba msxcore-live.img en una memoria USB. DESTRUCTIVO: borra todo el USB.
+# Graba msxcore-live-x86.img en una memoria USB. DESTRUCTIVO: borra todo el USB.
 #
 # Uso:  sudo ./tools/flash-usb.sh /dev/sdX
 #       sudo ./tools/flash-usb.sh --yes /dev/sdX    (sin preguntar)
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
-IMG="${IMG:-$PROJ/msxcore-live.img}"
+IMG="${IMG:-$PROJ/msxcore-live-x86.img}"
 ASSUME_YES=0
 
 if [ "${1:-}" = "--yes" ] || [ "${1:-}" = "-y" ]; then

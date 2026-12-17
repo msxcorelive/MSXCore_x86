@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prueba automatica NTFS para CI: arranca msxcore-live.img en QEMU, entra por
+# Prueba automatica NTFS para CI: arranca msxcore-live-x86.img en QEMU, entra por
 # la consola tty2 con el teclado virtual (sendkey) y un script dejado en
 # MSXMEDIA que vuelca por /dev/ttyS0, enchufa un pendrive NTFS "JUEGOS",
 # comprueba que se monta, que se lee y que se puede escribir, lo desenchufa
@@ -14,7 +14,7 @@ set -uo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-IMG="${IMG:-$ROOT/msxcore-live.img}"
+IMG="${IMG:-$ROOT/msxcore-live-x86.img}"
 BASE="${MSX_TEST_DIR:-$ROOT/.test}"
 OUT="$BASE/ci-ntfs"
 WORK=""

@@ -46,24 +46,24 @@ enlaces apuntan siempre a la **ultima** compilacion:
 
 | Fichero                   | Uso                                    | Descarga |
 |---------------------------|----------------------------------------|----------|
-| `msxcore-live.iso`        | ISO hibrida (CD o USB, BIOS/UEFI 32 bits) | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.iso) |
-| `msxcore-live.img`        | Imagen para USB (ISO + MSXMEDIA)       | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.img) |
-| `msxcore-live.img.sha256` | Suma SHA-256 del `.img`                | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live.img.sha256) |
+| `msxcore-live-x86.iso`        | ISO hibrida (CD o USB, BIOS/UEFI 32 bits) | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live-x86.iso) |
+| `msxcore-live-x86.img`        | Imagen para USB (ISO + MSXMEDIA)       | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live-x86.img) |
+| `msxcore-live-x86.img.sha256` | Suma SHA-256 del `.img`                | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live-x86.img.sha256) |
 | `build.log`               | Log de la compilacion                  | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/build.log) |
 
 Todas las versiones, con fecha y notas: [Releases](https://github.com/msxcorelive/MSXCore_x86/releases).
 
 Verificar la descarga:
 
-    sha256sum -c msxcore-live.img.sha256            # Linux, macOS y WSL
-    certutil -hashfile msxcore-live.img SHA256      # Windows (comparar a mano)
+    sha256sum -c msxcore-live-x86.img.sha256            # Linux, macOS y WSL
+    certutil -hashfile msxcore-live-x86.img SHA256      # Windows (comparar a mano)
 
 Para la ISO no se publica `.sha256`, basta con calcularla y compararla con el
 resumen del job en la pestana Actions:
 
-    sha256sum msxcore-live.iso
+    sha256sum msxcore-live-x86.iso
 
-`msxcore-live.img` es una imagen dispersa: ocupa en disco solo el tamano de la
+`msxcore-live-x86.img` es una imagen dispersa: ocupa en disco solo el tamano de la
 ISO aunque su tamano logico incluya la particion MSXMEDIA. `cache/` son los
 paquetes e indices para recompilar: **no** se versiona ni se descarga, lo
 regenera el primer build.
@@ -120,7 +120,7 @@ el valor por defecto (**75 %**); se puede cambiar desde la consola de openMSX
 (F10) con `set volume <0-100>`.
 
 ## Particion de medios (MSXMEDIA)
-La imagen para USB (`msxcore-live.img`) incluye una particion FAT32 con etiqueta
+La imagen para USB (`msxcore-live-x86.img`) incluye una particion FAT32 con etiqueta
 `MSXMEDIA` que se monta al arrancar en `/home/msx/msx-media`. Al inicio se
 borran las carpetas **vacias** que hayan dejado memorias USB de ejecuciones
 anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, `SYSBIOS`, las
@@ -174,13 +174,13 @@ Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
 particion EFI (tipo 0xEF / GUID EFI).
 
 ## Grabar el USB
-`msxcore-live.img` es la imagen para memoria USB y **no incluye el instalador de
+`msxcore-live-x86.img` es la imagen para memoria USB y **no incluye el instalador de
 Debian**: es solo el sistema live con la particion de medios. Sobrescribe todo
 el contenido de la memoria.
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
-  (o `sudo dd if=msxcore-live.img of=/dev/sdX bs=4M status=progress conv=fsync`)
-- Windows: Rufus en modo DD o Win32DiskImager, eligiendo `msxcore-live.img`
+  (o `sudo dd if=msxcore-live-x86.img of=/dev/sdX bs=4M status=progress conv=fsync`)
+- Windows: Rufus en modo DD o Win32DiskImager, eligiendo `msxcore-live-x86.img`
 - Requiere una memoria de al menos 2 GB
 
 `tools/make-usb-img.sh` genera la imagen a partir de la ISO; el tamano de la
@@ -190,7 +190,7 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     DATA_MB=2048 sudo ./tools/make-usb-img.sh
 
 ## Persistencia (opcional, en el USB)
-1. Grabar `msxcore-live.img` con `dd` o Rufus en modo DD.
+1. Grabar `msxcore-live-x86.img` con `dd` o Rufus en modo DD.
 2. Crear otra particion con etiqueta `persistence` (ext4).
 3. Dentro crear `persistence.conf` con:
 
@@ -217,8 +217,8 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     build-msx.sh               compila la ISO (resultado en build.log)
     tools/                     verificacion, pruebas en QEMU y utilidades USB
     cache/                     cache de paquetes de live-build
-    msxcore-live.img             imagen para USB (generada)
-    msxcore-live.iso             ISO hibrida (generada)
+    msxcore-live-x86.img             imagen para USB (generada)
+    msxcore-live-x86.iso             ISO hibrida (generada)
 
 `chroot/` y `binary/` son directorios intermedios de live-build. No se
 conservan en el proyecto limpio: el siguiente `build-msx.sh` los recrea a
@@ -239,7 +239,7 @@ bits: el chroot i386 se ejecuta nativamente sobre el kernel amd64.
 
     sudo ./setup-msx.sh              # dependencias + config/
     sudo ./build-msx.sh              # compila la ISO (log en build.log)
-    sudo ./tools/make-usb-img.sh     # genera msxcore-live.img + .sha256
+    sudo ./tools/make-usb-img.sh     # genera msxcore-live-x86.img + .sha256
 
 Para publicar esos ficheros como release de GitHub (necesita la CLI `gh`
 autenticada):
@@ -280,7 +280,7 @@ mayor parte compilando openMSX.
     ./tools/test-iso.sh uefi            # arranca la ISO en QEMU (UEFI IA32)
     ./tools/test-iso.sh stop            # detiene la instancia de prueba
     ./tools/ci-boot-test.sh bios|uefi   # sin pantalla: falla si openMSX no arranca
-    ./tools/test-usb.sh bios|uefi       # prueba msxcore-live.img como USB
+    ./tools/test-usb.sh bios|uefi       # prueba msxcore-live-x86.img como USB
     ./tools/test-usb-hotplug.sh plug    # monta un pendrive JUEGOS
     ./tools/test-usb-hotplug.sh unplug  # lo desconecta y verifica la limpieza
     FSTYPE=ntfs ./tools/test-usb-hotplug.sh plug   # igual con un pendrive NTFS
@@ -299,8 +299,8 @@ de la VM. El hardware real Socket 478 tampoco tiene AVX2. Se puede cambiar con
 Si el repo esta en una unidad de Windows (`/mnt/c/...` en WSL), QEMU no puede
 crear ahi su socket UNIX. Manda la salida de las pruebas a un sistema de
 ficheros Linux con `MSX_TEST_DIR=$HOME/msx-test ./tools/test-iso.sh bios`. Si
-`msxcore-live.img` esta en otra ruta, indicala con
-`IMG=/ruta/a/msxcore-live.img`.
+`msxcore-live-x86.img` esta en otra ruta, indicala con
+`IMG=/ruta/a/msxcore-live-x86.img`.
 
 `tools/ci-boot-test.sh` es la version sin pantalla que usa el workflow
 **Boot test**: descarga la ISO del ultimo Release, la arranca en QEMU, espera a
@@ -311,7 +311,7 @@ una VM compita por la CPU. Ademas sube el log serie y una captura. Se lanza
 desde la pestana Actions eligiendo `bios` o `uefi`.
 
 `tools/ci-ntfs-test.sh` es la prueba NTFS sin pantalla que usa el workflow
-**Build ISO**: arranca `msxcore-live.img` en QEMU, entra en tty2 con el teclado
+**Build ISO**: arranca `msxcore-live-x86.img` en QEMU, entra en tty2 con el teclado
 virtual, conecta en caliente un pendrive NTFS etiquetado `JUEGOS`, comprueba
 el montaje, lee `TEST.TXT`, escribe `ESCRITO.TXT`, sincroniza, lo desconecta y
 verifica en el host que lo escrito persiste y que la carpeta `JUEGOS`
@@ -337,9 +337,9 @@ Debian.
 3. El job tarda unos 25 minutos: descarga ~500 MB de paquetes de Debian y
    compila openMSX 19.1.
 4. Resultados:
-   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live.iso`,
-     `msxcore-live.img`, `msxcore-live.img.sha256` y `build.log`
-   - **Artefacto** `msxcore-live-iso` con la ISO y el log, que caduca a los
+   - **Release** con tag `live-AAAAMMDD-HHMMSS`: `msxcore-live-x86.iso`,
+     `msxcore-live-x86.img`, `msxcore-live-x86.img.sha256` y `build.log`
+   - **Artefacto** `msxcore-live-x86-iso` con la ISO y el log, que caduca a los
      7 dias (el Release no caduca)
    - **Artefacto** `boot-test` con el log serie y una captura de la VM
    - **Artefacto** `ntfs-test` con el log serie de la prueba NTFS y las capturas OCR

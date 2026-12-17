@@ -1,6 +1,6 @@
 name: Build ISO
 
-# Builds the 32-bit msxcore-live.iso + msxcore-live.img and publishes them in
+# Builds the 32-bit msxcore-live-x86.iso + msxcore-live-x86.img and publishes them in
 # Releases. The GitHub runner is a full VM (root, mount, mtools), so live-build
 # works exactly as it does in WSL or Debian; setup-msx.sh uses the Debian
 # mirrors directly because there is no apt-cacher-ng. openMSX 19.1 is compiled
@@ -93,10 +93,10 @@ jobs:
 
       - name: Build summary
         run: |
-          ls -lh msxcore-live.iso msxcore-live.img msxcore-live.img.sha256
+          ls -lh msxcore-live-x86.iso msxcore-live-x86.img msxcore-live-x86.img.sha256
           echo "### Artifacts" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          sha256sum msxcore-live.iso msxcore-live.img >> "$GITHUB_STEP_SUMMARY"
+          sha256sum msxcore-live-x86.iso msxcore-live-x86.img >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           tail -n 25 build.log >> "$GITHUB_STEP_SUMMARY" || true
 
@@ -113,9 +113,9 @@ jobs:
       - name: Upload the ISO as an artifact
         uses: actions/upload-artifact@v4
         with:
-          name: msxcore-live-iso
+          name: msxcore-live-x86-iso
           path: |
-            msxcore-live.iso
+            msxcore-live-x86.iso
             build.log
           retention-days: 7
 

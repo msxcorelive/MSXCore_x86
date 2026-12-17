@@ -3,7 +3,7 @@
 # falta algun componente imprescindible para el kiosco.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ISO="$ROOT/msxcore-live.iso"
+ISO="$ROOT/msxcore-live-x86.iso"
 SQ="$ROOT/binary/live/filesystem.squashfs"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }

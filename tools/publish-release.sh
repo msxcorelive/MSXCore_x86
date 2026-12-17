@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publica msxcore-live.iso, msxcore-live.img, su .sha256 y build.log en un
+# Publica msxcore-live-x86.iso, msxcore-live-x86.img, su .sha256 y build.log en un
 # Release de GitHub. Requiere la CLI `gh` autenticada (GH_TOKEN en CI) y los
 # artefactos ya generados con build-msx.sh y tools/make-usb-img.sh.
 #
@@ -12,7 +12,7 @@ set -euo pipefail
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="${REPO:-${GITHUB_REPOSITORY:-msxcorelive/MSXCore_x86}}"
 TAG="${TAG:-live-$(date -u +%Y%m%d-%H%M%S)}"
-FILES=(msxcore-live.iso msxcore-live.img msxcore-live.img.sha256 build.log)
+FILES=(msxcore-live-x86.iso msxcore-live-x86.img msxcore-live-x86.img.sha256 build.log)
 
 cd "$PROJ"
 
