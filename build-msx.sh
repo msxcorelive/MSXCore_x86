@@ -28,6 +28,12 @@ rm -f "$PROJ"/.build/chroot_includes_before_packages \
 # sellos no se recalculan solos
 rm -rf "$PROJ"/binary "$PROJ"/.build/binary* "$PROJ"/.build/installer*
 
+# Tras un "lb clean" desaparecen todos los sellos de .build, incluido el de la
+# etapa config, y live-build aborta con "the following stage is required to be
+# done first: config". El arbol config/ sigue siendo valido, asi que basta con
+# volver a marcar la etapa (no se ejecuta "lb config", que lo sobrescribiria).
+[ -f "$PROJ"/.build/config ] || { mkdir -p "$PROJ"/.build; touch "$PROJ"/.build/config; }
+
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
 LOG="$PROJ/build.log"
