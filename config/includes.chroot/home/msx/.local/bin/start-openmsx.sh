@@ -90,7 +90,7 @@ launch MSX1_MSXCore
 RC=$?
 if [ "$RC" -ne 0 ]; then
     say "MSX1 no arranco (codigo $RC); usando C-BIOS MSX1 del sistema"
-    launch C-BIOS_MSX1_EU
+    launch C-BIOS_MSX1
     RC=$?
 fi
 if [ "$RC" -ne 0 ]; then
