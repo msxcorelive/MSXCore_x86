@@ -14,11 +14,15 @@ chown -R 1000:1000 "$PROJ"/chroot/home/msx 2>/dev/null || true
 
 # Forzar recopia de includes y ejecucion de hooks: live-build los marca como
 # "already done" y, si no se borran, la ISO sale con la configuracion vieja.
+# chroot_linux-image se rehace siempre: si el chroot viene restaurado de la
+# cache sin kernel, live-build lo daria por hecho y binary_linux-image fallaria
+# con "cp: cannot stat 'chroot/boot/vmlinuz-*'".
 rm -f "$PROJ"/.build/chroot_includes_before_packages \
       "$PROJ"/.build/chroot_includes_after_packages \
       "$PROJ"/.build/chroot_hooks \
       "$PROJ"/.build/chroot_package-lists* \
-      "$PROJ"/.build/chroot_install-packages*
+      "$PROJ"/.build/chroot_install-packages* \
+      "$PROJ"/.build/chroot_linux-image
 
 # Cambios de opciones (p. ej. quitar el instalador): el arbol binary/ y sus
 # sellos no se recalculan solos
