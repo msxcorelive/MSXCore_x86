@@ -365,8 +365,7 @@ to the repository to start it. Visitors of the public repository can see the
 run history and download the releases, but the *Run workflow* button is
 disabled for them and the API answers 403/404.
 
-- Only the owner and collaborators with Write can run it (at the moment:
-  `reytm2`, added as collaborator to `msxcorelive`).
+- Only the repository owner and collaborators with Write can run it.
 - Anyone can fork the repository and run the same workflow in their own fork,
   using their own Actions minutes.
 - Release assets are public and downloadable by anyone, no account needed.

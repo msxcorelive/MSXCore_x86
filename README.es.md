@@ -374,8 +374,8 @@ escritura** en el repositorio para arrancarlo. Quien visita el repositorio
 publico puede ver el historial de ejecuciones y descargar los releases, pero
 el boton *Run workflow* le aparece desactivado y la API responde 403/404.
 
-- Solo el propietario y los colaboradores con Write pueden lanzarlo (ahora
-  mismo: `reytm2`, anadido como colaborador a `msxcorelive`).
+- Solo el propietario y los colaboradores con Write del repositorio pueden
+  lanzarlo.
 - Cualquiera puede hacer un fork del repositorio y ejecutar el mismo workflow
   en su fork, con sus propios minutos de Actions.
 - Los artefactos de los Releases son publicos y los descarga cualquiera, sin
