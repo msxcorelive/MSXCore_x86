@@ -6,7 +6,7 @@
 # Uso:  ./tools/publish-release.sh
 #       TAG=live-20261214-120000 ./tools/publish-release.sh
 #       DATA_MB=2048 ./tools/publish-release.sh
-#       REPO=reytm2/MSXCore_x86 ./tools/publish-release.sh
+#       REPO=msxcorelive/MSXCore_x86 ./tools/publish-release.sh
 set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
