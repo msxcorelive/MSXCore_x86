@@ -79,7 +79,11 @@ downloaded, the first build recreates it.
 ## Default MSX machine
 - Boots into **MSX1** with the `MSX1_MSXCore` profile (zerobas MSX1)
 - **F8** or the **Windows/Start key** open the quick menu: General Menu /
-  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu
+  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu. If there are
+  extra machines in `MSXMEDIA/SYSBIOS/machines`, `More machines (N)...` is
+  shown too and opens a submenu with their list (MSXMEDIA ones tagged
+  `[MSXMEDIA]`); the list is built when the submenu opens and `Back` (or the
+  B key) returns to the F8 menu
 - The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
   reaches the top of the screen
 - openMSX starts with `scanline 0` (scanlines disabled) for a clean pixel
@@ -146,10 +150,18 @@ Copy the machine XML into `SYSBIOS/machines/` and its ROMs into
 `SYSBIOS/systemroms/` (subfolders are allowed; openMSX finds ROMs by their
 SHA-1). If the XML uses relative paths, also copy its subfolder inside
 `SYSBIOS/machines/`. Then restart openMSX or the computer: the added machine
-can be selected with **F8 -> General Menu -> Hardware... -> Change Machine...**
-(also reachable from the top menu bar). At startup `start-openmsx.sh` links
-`SYSBIOS/machines/*.xml` (and subfolders) into `~/.openMSX/share/machines/`
-and `SYSBIOS/systemroms/` into `~/.openMSX/share/systemroms/SYSBIOS`.
+appears under the **F8 -> More machines...** submenu (and also in **F8 ->
+General Menu -> Hardware... -> Change Machine...** and in the top menu bar).
+At startup `start-openmsx.sh` links `SYSBIOS/machines/*.xml` (and subfolders)
+into `~/.openMSX/share/machines/` and `SYSBIOS/systemroms/` into
+`~/.openMSX/share/systemroms/SYSBIOS`.
+
+Included example: **RainBIOS MSX1** (free firmware, BSD-3-Clause,
+https://github.com/salvogendut/rainbios) in `SYSBIOS/machines/RainBIOS_MSX1.xml`
+and `SYSBIOS/systemroms/rainbios_msx1.rom`. It shows up in
+**F8 -> More machines...** as `RainBIOS MSX1` `[MSXMEDIA]` and can be used as
+a template for adding other machines (license in
+`SYSBIOS/RainBIOS-LICENSES.txt`).
 
 ## External USB devices
 Any other USB stick (vfat/exfat/ntfs/ext2-4), with or without a partition

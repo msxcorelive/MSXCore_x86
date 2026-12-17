@@ -9,21 +9,25 @@ Estructura:
   machines/     ficheros XML de definicion de maquina de openMSX (*.xml)
   systemroms/   ROMs que usan esas maquinas (openMSX las busca por SHA-1)
 
-Como anadir una maquina:
+Ejemplo incluido: RainBIOS MSX1
+  machines/RainBIOS_MSX1.xml      definicion de la maquina (firmware libre)
+  systemroms/rainbios_msx1.rom    ROM principal de RainBIOS MSX1 (32 KiB)
+  RainBIOS-LICENSES.txt           licencia y avisos de terceros
+  https://github.com/salvogendut/rainbios
+
+Ya esta configurada: al arrancar aparece en F8 -> More machines... marcada
+como [MSXMEDIA]. Puedes sustituirla o borrarla y anadir tus propias maquinas
+siguiendo estos pasos:
+
 1. Copia el XML de la maquina (por ejemplo MiMSX.xml) en machines/.
    Si el XML usa rutas relativas (por ejemplo <filename>MiMSX/rom.rom</filename>),
    copia tambien esa subcarpeta dentro de machines/.
 2. Copia los ficheros ROM en systemroms/ (se permiten subcarpetas; openMSX
    los localiza por el SHA-1 indicado en el XML).
-3. Reinicia openMSX o el equipo. Las maquinas anadidas aparecen en openMSX:
-   F8 -> General Menu -> Hardware... -> Change Machine...
-   (o desde la barra de menu superior).
+3. Reinicia openMSX o el equipo. La maquina anadida aparece en el menu F8:
+   F8 -> More machines... (tambien en F8 -> General Menu -> Hardware... ->
+   Change Machine... y en la barra de menu superior).
 
 Las maquinas integradas en MSXCore Live (MSX2 C-BIOS y MSX1 zerobas) ya
 incluyen sus ROMs libres en el sistema; no hace falta anadir nada aqui para
 ellas.
-
-Por ejemplo, zerobas tambien publica una variante con disquetera
-(zerobas_MSX1_disk.xml con disk.rom) y C-BIOS tiene variantes MSX1 y MSX2+.
-Puedes copiar sus XML y ROMs aqui (con sus licencias) para cargarlas desde
-el menu.

@@ -14,7 +14,9 @@ DATA_MB="${DATA_MB:-1024}"
 LABEL="MSXMEDIA"
 
 [ -f "$ISO" ] || { echo "ERROR: falta $ISO (ejecuta build-msx.sh)"; exit 1; }
-for f in "$PROJ"/assets/sysbios/README.txt "$PROJ"/assets/sysbios/LEEME.txt; do
+for f in "$PROJ"/assets/sysbios/README.txt "$PROJ"/assets/sysbios/LEEME.txt \
+         "$PROJ"/assets/sysbios/machines/RainBIOS_MSX1.xml \
+         "$PROJ"/assets/sysbios/systemroms/rainbios_msx1.rom; do
     [ -f "$f" ] || { echo "ERROR: falta $f"; exit 1; }
 done
 for t in python3 mformat mmd mcopy mdir sha256sum; do
@@ -58,6 +60,10 @@ mmd -i "$IMG@@$OFF" ::/ROM ::/CAS ::/DSK ::/UTILES ::/SYSBIOS
 mmd -i "$IMG@@$OFF" ::/SYSBIOS/machines ::/SYSBIOS/systemroms
 mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/LEEME.txt ::/SYSBIOS/LEEME.txt
 mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/README.txt ::/SYSBIOS/README.txt
+# Ejemplo listo para usar: RainBIOS MSX1 (maquina + ROM + licencia)
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/machines/* ::/SYSBIOS/machines/
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/systemroms/* ::/SYSBIOS/systemroms/
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/licenses/RainBIOS-LICENSES.txt ::/SYSBIOS/RainBIOS-LICENSES.txt
 
 LEEME=$(mktemp)
 cat > "$LEEME" <<'TXT'

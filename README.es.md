@@ -73,14 +73,18 @@ regenera el primer build.
   Boot debe estar DESACTIVADO. La mayoria de placas Socket 478 no tienen UEFI,
   asi que lo habitual es BIOS
 - Menu de texto tradicional, sin tema: autoarranque a los 5 segundos en la
-  entrada "MSXCore x86 Live"; la segunda entrada es el modo seguro
+  entrada "MSXCore x86 Live"; la segunda entrada es "MSXCore x86 Live (safe mode)"
 - systemd inicia `msx-kiosk.service` -> Xorg + openbox + openMSX fullscreen
 - Si la sesion grafica se cierra, el servicio la reinicia sola
 
 ## Maquina MSX por defecto
 - Arranca en **MSX1** con el perfil `MSX1_MSXCore` (zerobas MSX1)
 - **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu /
-  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu
+  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu. Si hay
+  maquinas extra en `MSXMEDIA/SYSBIOS/machines` aparece ademas
+  `More machines (N)...`, que abre un submenu con su lista (las de MSXMEDIA
+  marcadas como `[MSXMEDIA]`); la lista se genera al abrir el submenu y
+  `Back` (o la tecla B) regresa al menu F8
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
 - openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
@@ -147,11 +151,18 @@ Copia el XML de la maquina en `SYSBIOS/machines/` y sus ROMs en
 `SYSBIOS/systemroms/` (se permiten subcarpetas; openMSX localiza las ROMs por
 su SHA-1). Si el XML usa rutas relativas, copia tambien su subcarpeta dentro
 de `SYSBIOS/machines/`. Despues reinicia openMSX o el equipo: la maquina
-anadida se selecciona con **F8 -> General Menu -> Hardware... -> Change
-Machine...** (tambien desde la barra de menu superior). Al arrancar,
-`start-openmsx.sh` enlaza `SYSBIOS/machines/*.xml` (y sus subcarpetas) en
-`~/.openMSX/share/machines/` y `SYSBIOS/systemroms/` en
+anadida aparece en el submenu **F8 -> More machines...** (y tambien en **F8 ->
+General Menu -> Hardware... -> Change Machine...** y en la barra de menu
+superior). Al arrancar, `start-openmsx.sh` enlaza `SYSBIOS/machines/*.xml` (y
+sus subcarpetas) en `~/.openMSX/share/machines/` y `SYSBIOS/systemroms/` en
 `~/.openMSX/share/systemroms/SYSBIOS`.
+
+Ejemplo incluido: **RainBIOS MSX1** (firmware libre BSD-3-Clause,
+https://github.com/salvogendut/rainbios) en
+`SYSBIOS/machines/RainBIOS_MSX1.xml` y `SYSBIOS/systemroms/rainbios_msx1.rom`.
+Aparece en **F8 -> More machines...** como `RainBIOS MSX1` `[MSXMEDIA]` y
+sirve de plantilla para anadir otras maquinas (licencia en
+`SYSBIOS/RainBIOS-LICENSES.txt`).
 
 ## Dispositivos USB externos
 Cualquier otra memoria USB (vfat/exfat/ntfs/ext2-4), con o sin tabla de

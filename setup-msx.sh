@@ -664,7 +664,7 @@ rm -rf "$PROJ"/config/binary "$PROJ"/config/bootstrap "$PROJ"/config/chroot \
 GRUBSCRIPT=/usr/lib/live/build/binary_grub_cfg
 if [ -f "$GRUBSCRIPT" ]; then
     sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR})"/Grub_live_menu_entry "MSXCore x86 Live"/' "$GRUBSCRIPT"
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSXCore x86 Live (modo seguro)"/' "$GRUBSCRIPT"
+    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSXCore x86 Live (safe mode)"/' "$GRUBSCRIPT"
 fi
 
 # (el instalador de Debian esta desactivado en esta imagen)
