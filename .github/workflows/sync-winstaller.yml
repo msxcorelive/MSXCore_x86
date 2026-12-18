@@ -1,0 +1,143 @@
+name: Sync WinStaller into Releases
+
+# Daily synchronization: looks at the published releases of
+# msxcorelive/MSXCoreInstalers and, for every Release that contains
+# MSXCore-WinStaller-x86.exe, copies the WinStaller assets to the matching
+# MSXCore x86 Live release (tag recorded in BUILD-INFO-x86.txt) if they are not
+# already present there.
+#
+# Only reads public releases of MSXCoreInstalers and writes to this repository,
+# so the workflow's own GITHUB_TOKEN is enough (no PAT or GitHub App needed).
+
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-winstaller
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SRC_REPO: msxcorelive/MSXCoreInstalers
+      DEST_REPO: msxcorelive/MSXCore_x86
+      ARCH: x86
+      EXE: MSXCore-WinStaller-x86.exe
+      INFO: BUILD-INFO-x86.txt
+    steps:
+      - name: Copy missing WinStaller assets from MSXCoreInstalers
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+
+          mapfile -t tags < <(
+            gh api --paginate "repos/$SRC_REPO/releases?per_page=100" \
+              --jq '.[] | select(.draft|not) | .tag_name'
+          )
+          echo "Published MSXCoreInstalers releases: ${#tags[@]}"
+
+          for rel in "${tags[@]}"; do
+            mapfile -t src_assets < <(
+              gh release view "$rel" --repo "$SRC_REPO" --json assets \
+                --jq '.assets[].name'
+            )
+            has_src() {
+              local needle="$1" a
+              for a in "${src_assets[@]}"; do
+                if [ "$a" = "$needle" ]; then return 0; fi
+              done
+              return 1
+            }
+            if ! has_src "$EXE"; then
+              continue
+            fi
+            if ! has_src "$INFO"; then
+              echo "skip $rel: missing $INFO"
+              continue
+            fi
+
+            work="$tmp/$rel"
+            rm -rf "$work"
+            mkdir -p "$work"
+            gh release download "$rel" --repo "$SRC_REPO" --dir "$work" --pattern "$INFO"
+
+            img_tag=$(awk -F ':' '/^image tag[[:space:]]*:/{ v=$2; gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v }' "$work/$INFO")
+            info_repo=$(awk -F ':' '/^image repo[[:space:]]*:/{ v=$2; gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v }' "$work/$INFO")
+            info_arch=$(awk -F ':' '/^arch[[:space:]]*:/{ v=$2; gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v }' "$work/$INFO")
+            if [ "$info_repo" != "$DEST_REPO" ] || [ "$info_arch" != "$ARCH" ]; then
+              echo "skip $rel: BUILD-INFO is $info_repo/$info_arch, expected $DEST_REPO/$ARCH"
+              continue
+            fi
+            if [ -z "$img_tag" ]; then
+              echo "ERROR: empty image tag in $rel/$INFO" >&2
+              exit 1
+            fi
+
+            if ! dest_json=$(gh release view "$img_tag" --repo "$DEST_REPO" --json assets 2>/dev/null); then
+              echo "skip $rel: destination release $DEST_REPO@$img_tag not found"
+              continue
+            fi
+            mapfile -t existing < <(printf '%s' "$dest_json" | jq -r '.assets[].name')
+
+            missing=()
+            for f in "$EXE" "$EXE.sha256" "$INFO"; do
+              if ! has_src "$f"; then
+                if [ "$f" = "$EXE.sha256" ]; then
+                  echo "warning: $SRC_REPO@$rel has no $EXE.sha256"
+                fi
+                continue
+              fi
+              present=0
+              for a in "${existing[@]}"; do
+                if [ "$a" = "$f" ]; then present=1; break; fi
+              done
+              if [ "$present" -eq 1 ]; then
+                echo "exists $DEST_REPO@$img_tag/$f; skipping"
+              else
+                missing+=("$f")
+              fi
+            done
+            if [ "${#missing[@]}" -eq 0 ]; then
+              echo "$DEST_REPO@$img_tag already has $EXE"
+              continue
+            fi
+
+            # Download only the files that are missing at the destination
+            # (BUILD-INFO is already in $work).
+            patterns=()
+            for f in "${missing[@]}"; do
+              if [ ! -f "$work/$f" ]; then patterns+=(--pattern "$f"); fi
+            done
+            if [ "${#patterns[@]}" -gt 0 ]; then
+              gh release download "$rel" --repo "$SRC_REPO" --dir "$work" "${patterns[@]}"
+            fi
+
+            if [ -f "$work/$EXE" ]; then
+              if [ -f "$work/$EXE.sha256" ]; then
+                expected=$(awk '{print $1}' "$work/$EXE.sha256")
+                actual=$(sha256sum "$work/$EXE" | awk '{print $1}')
+                if [ "$expected" != "$actual" ]; then
+                  echo "ERROR: SHA-256 mismatch for $rel/$EXE ($actual != $expected)" >&2
+                  exit 1
+                fi
+              else
+                echo "warning: no $EXE.sha256 to verify $rel/$EXE"
+              fi
+            fi
+
+            to_upload=()
+            for f in "${missing[@]}"; do to_upload+=("$work/$f"); done
+            echo "Uploading to $DEST_REPO@$img_tag (from $SRC_REPO@$rel):"
+            for f in "${missing[@]}"; do echo "  $f"; done
+            gh release upload "$img_tag" "${to_upload[@]}" --repo "$DEST_REPO"
+          done

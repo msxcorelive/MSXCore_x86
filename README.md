@@ -359,6 +359,17 @@ only orchestrates them:
 
 On a public repository Actions minutes are free, so each build has no cost.
 
+### Daily WinStaller sync
+`.github/workflows/sync-winstaller.yml` runs every day at 05:00 UTC (and can be
+started manually from the Actions tab). It checks the published Releases of
+[msxcorelive/MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers)
+and, for every WinStaller release built from an `MSXCore_x86` image, copies
+`MSXCore-WinStaller-x86.exe`, its `.sha256` and `BUILD-INFO-x86.txt` into the
+`live-*` Release of this repository named in that build info, **only if the
+asset is not already present**. It reads public releases of MSXCoreInstalers
+and writes to this repository with the workflow's own `GITHUB_TOKEN`; no PAT is
+needed.
+
 ### Who can run the build?
 The workflow is `workflow_dispatch` only, and GitHub requires **write access**
 to the repository to start it. Visitors of the public repository can see the
