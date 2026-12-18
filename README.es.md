@@ -223,7 +223,7 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     config/hooks/live/         hooks de personalizacion del chroot
     config/includes.chroot/    archivos que se copian tal cual a la imagen
     config/bootloaders/        menus de arranque (syslinux y grub)
-    .github/workflows/         compilacion en GitHub Actions (build-iso.yml)
+    .github/workflows/         compilacion en GitHub Actions (build-iso.yml, sync-winstaller.yml)
     setup-msx.sh               genera/regenera config/ y los hooks
     build-msx.sh               compila la ISO (resultado en build.log)
     tools/                     verificacion, pruebas en QEMU y utilidades USB

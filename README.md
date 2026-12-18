@@ -222,7 +222,7 @@ partition is set with the `DATA_MB` variable (1 GB by default):
     config/hooks/live/         chroot customisation hooks
     config/includes.chroot/    files copied verbatim into the image
     config/bootloaders/        boot menus (syslinux and grub)
-    .github/workflows/         GitHub Actions build (build-iso.yml)
+    .github/workflows/         GitHub Actions build (build-iso.yml, sync-winstaller.yml)
     setup-msx.sh               generates/regenerates config/ and the hooks
     build-msx.sh               builds the ISO (result in build.log)
     tools/                     verification, QEMU tests and USB utilities
