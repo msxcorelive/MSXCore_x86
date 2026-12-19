@@ -55,7 +55,9 @@ enlaces apuntan siempre a la **ultima** compilacion:
 escribir la imagen a mano, usa **WinStaller** o **LinuxStaller**. Escriben el area
 ISO/EFI y regeneran la particion FAT32 `MSXMEDIA` (con persistencia ext2 opcional). Se
 publican en los
-[releases de MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+[releases de MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers/releases)
+y se copian a los releases `live-*` correspondientes de este repositorio mediante los
+workflows de sincronizacion diaria:
 
 | Instalador | Firmware embebido | Plataforma | Descarga |
 |---|---|---|---|
@@ -269,7 +271,7 @@ Para anadirla a mano despues de grabar `msxcore-live-x86.img`:
     config/hooks/live/         hooks de personalizacion del chroot
     config/includes.chroot/    archivos que se copian tal cual a la imagen
     config/bootloaders/        menus de arranque (syslinux y grub)
-    .github/workflows/         compilacion en GitHub Actions (build-iso.yml, sync-winstaller.yml)
+    .github/workflows/         compilacion en GitHub Actions (build-iso.yml, sync-winstaller.yml, sync-linuxstaller.yml)
     setup-msx.sh               genera/regenera config/ y los hooks
     build-msx.sh               compila la ISO (resultado en build.log)
     tools/                     verificacion, pruebas en QEMU y utilidades USB
@@ -414,17 +416,23 @@ el workflow solo los orquesta:
 En un repositorio publico los minutos de Actions son gratuitos, asi que cada
 compilacion no tiene coste.
 
-### Sincronizacion diaria de WinStaller
+### Sincronizacion diaria de instaladores
 `.github/workflows/sync-winstaller.yml` se ejecuta todos los dias a las 05:00 UTC
-(y se puede lanzar a mano desde la pestana Actions). Revisa los Releases
+y `.github/workflows/sync-linuxstaller.yml` todos los dias a las 05:15 UTC
+(ambos se pueden lanzar a mano desde la pestana Actions). Revisan los Releases
 publicados de
 [msxcorelive/MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers)
-y, por cada release de WinStaller construido a partir de una imagen
-`MSXCore_x86`, copia `MSXCore-WinStaller-x86.exe`, su `.sha256` y
-`BUILD-INFO-x86.txt` al Release `live-*` de este repositorio indicado en esa
-info de build, **solo si el asset no existe ya**. Lee releases publicos de
-MSXCoreInstalers y escribe en este repositorio con el `GITHUB_TOKEN` del propio
-workflow; no hace falta PAT.
+y, por cada release de WinStaller o LinuxStaller construido a partir de una
+imagen `MSXCore_x86`, copian los assets que correspondan al Release `live-*` de
+este repositorio indicado en esa info de build, **solo si el asset no existe ya**:
+
+- WinStaller: `MSXCore-WinStaller-x86.exe`, su `.sha256` y
+  `BUILD-INFO-x86.txt`.
+- LinuxStaller: `MSXCore-LinuxStaller-x86.AppImage`, su `.AppImage.sha256` y
+  `BUILD-INFO-linuxstaller-x86.txt`.
+
+Ambos workflows leen releases publicos de MSXCoreInstalers y escriben en este
+repositorio con su propio `GITHUB_TOKEN`; no hace falta PAT.
 
 ### Quien puede lanzar la compilacion
 El workflow solo tiene `workflow_dispatch`, y GitHub exige **permiso de
