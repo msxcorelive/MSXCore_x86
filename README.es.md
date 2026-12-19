@@ -51,6 +51,23 @@ enlaces apuntan siempre a la **ultima** compilacion:
 | `msxcore-live-x86.img.sha256` | Suma SHA-256 del `.img`                | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live-x86.img.sha256) |
 | `build.log`               | Log de la compilacion                  | [descargar](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/build.log) |
 
+**Instaladores (recomendados para memorias USB y unidades internas):** en lugar de
+escribir la imagen a mano, usa **WinStaller** o **LinuxStaller**. Escriben el area
+ISO/EFI y regeneran la particion FAT32 `MSXMEDIA` (con persistencia ext2 opcional). Se
+publican en los
+[releases de MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+
+| Instalador | Firmware embebido | Plataforma | Descarga |
+|---|---|---|---|
+| `MSXCore-WinStaller-x86.exe` | `msxcore-live-x86.img` | Windows x64 | [releases](https://github.com/msxcorelive/MSXCoreInstalers/releases) |
+| `MSXCore-LinuxStaller-x86.AppImage` | `msxcore-live-x86.img` | Linux x86_64 | [releases](https://github.com/msxcorelive/MSXCoreInstalers/releases) |
+
+> **AVISO:** escribir en una unidad borra su tabla de particiones y todo su contenido
+> actual. Preparar una unidad interna equivale a destruir su contenido actual. Las
+> unidades internas estan deshabilitadas por defecto y exigen una confirmacion
+> explicita de aviso; el disco de sistema/arranque nunca se puede seleccionar ni
+> escribir.
+
 Todas las versiones, con fecha y notas: [Releases](https://github.com/msxcorelive/MSXCore_x86/releases).
 
 Verificar la descarga:
@@ -184,10 +201,34 @@ Solo se consideran dispositivos USB. Se excluyen la particion `persistence`
 (la gestiona live-boot), `MSXMEDIA` (se monta en la raiz de `msx-media`) y la
 particion EFI (tipo 0xEF / GUID EFI).
 
-## Grabar el USB
+## Grabar el USB o una unidad interna
 `msxcore-live-x86.img` es la imagen para memoria USB y **no incluye el instalador de
-Debian**: es solo el sistema live con la particion de medios. Sobrescribe todo
-el contenido de la memoria.
+Debian**: es solo el sistema live con la particion de medios.
+
+**Via principal: MSXCore WinStaller (Windows) o MSXCore LinuxStaller (Linux).**
+Ambas herramientas preparan memorias USB de arranque y unidades internas a partir de
+la imagen oficial: escriben el area ISO/EFI y regeneran una particion FAT32 `MSXMEDIA`
+nueva (1.024 MiB por defecto, 128-32.768 MiB personalizado) con el arbol SYSBIOS
+completo. Se publican en los
+[releases de MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+
+- Windows: `MSXCore-WinStaller-x86.exe` (autocontenido, requiere permisos de
+  administrador; se elige el disco destino en la GUI).
+- Linux: `MSXCore-LinuxStaller-x86.AppImage` (portable y autocontenido; la escritura
+  fisica se eleva con `pkexec` o se muestra el comando `sudo` exacto).
+- Persistencia opcional: activa la opcion **sistema persistente** en cualquiera de
+  las dos herramientas para anadir automaticamente la particion ext2 `persistence`
+  (ver abajo).
+
+> **AVISO — destructivo:** escribir en una unidad borra su tabla de particiones y todo
+> su contenido actual. **Preparar una unidad interna equivale a destruir su contenido
+> actual** (particiones, sistema operativo y datos). Las unidades internas estan
+> deshabilitadas por defecto en ambas herramientas, exigen una confirmacion explicita
+> de aviso y el disco de sistema/arranque nunca se puede seleccionar ni escribir. Haz
+> copia de seguridad antes y usa una unidad interna solo cuando todo el disco sea
+> prescindible (por ejemplo, un equipo dedicado a MSXCore).
+
+Alternativa manual (sobrescribe todo el contenido de la memoria):
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
   (o `sudo dd if=msxcore-live-x86.img of=/dev/sdX bs=4M status=progress conv=fsync`)
@@ -201,7 +242,12 @@ particion de medios se ajusta con la variable `DATA_MB` (1 GB por defecto):
     DATA_MB=2048 sudo ./tools/make-usb-img.sh
 
 ## Persistencia (opcional, en el USB)
-1. Grabar `msxcore-live-x86.img` con `dd` o Rufus en modo DD.
+La forma mas rapida es la opcion **sistema persistente** de WinStaller/LinuxStaller,
+que crea y rellena la particion `persistence` automaticamente.
+
+Para anadirla a mano despues de grabar `msxcore-live-x86.img`:
+1. Grabar `msxcore-live-x86.img` con `dd` o Rufus en modo DD (o usar el instalador
+   sin la opcion de persistencia).
 2. Crear otra particion con etiqueta `persistence` (ext4).
 3. Dentro crear `persistence.conf` con:
 

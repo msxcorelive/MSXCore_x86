@@ -50,6 +50,22 @@ point to the **latest** build:
 | `msxcore-live-x86.img.sha256` | SHA-256 checksum of the `.img`           | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/msxcore-live-x86.img.sha256) |
 | `build.log`               | Build log                                | [download](https://github.com/msxcorelive/MSXCore_x86/releases/latest/download/build.log) |
 
+**Installers (recommended for USB sticks and internal drives):** instead of writing the
+image by hand, use **WinStaller** or **LinuxStaller**. They write the ISO/EFI area and
+rebuild the FAT32 `MSXMEDIA` partition (with optional ext2 `persistence`). They are
+published in the
+[MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+
+| Installer | Embedded firmware | Platform | Download |
+|---|---|---|---|
+| `MSXCore-WinStaller-x86.exe` | `msxcore-live-x86.img` | Windows x64 | [releases](https://github.com/msxcorelive/MSXCoreInstalers/releases) |
+| `MSXCore-LinuxStaller-x86.AppImage` | `msxcore-live-x86.img` | Linux x86_64 | [releases](https://github.com/msxcorelive/MSXCoreInstalers/releases) |
+
+> **WARNING:** writing to a drive erases its partition table and all of its current
+> content. Preparing an internal drive is equivalent to destroying its current
+> content. Internal drives are disabled by default and require an explicit warning
+> confirmation; the system/boot disk can never be selected or written.
+
 All versions, with dates and notes: [Releases](https://github.com/msxcorelive/MSXCore_x86/releases).
 
 Verify the download:
@@ -183,10 +199,32 @@ Only USB devices are considered. The `persistence` partition (handled by
 live-boot), `MSXMEDIA` (mounted at the root of `msx-media`) and the EFI
 partition (type 0xEF / EFI GUID) are excluded.
 
-## Writing the USB stick
+## Writing the USB stick or an internal drive
 `msxcore-live-x86.img` is the USB stick image and **does not include the Debian
-installer**: it is only the live system with the media partition. It
-overwrites the whole content of the stick.
+installer**: it is only the live system with the media partition.
+
+**Preferred method: MSXCore WinStaller (Windows) or MSXCore LinuxStaller (Linux).**
+Both tools prepare bootable USB sticks and internal drives from the official image:
+they write the ISO/EFI area and rebuild a fresh FAT32 `MSXMEDIA` partition (1,024 MiB
+by default, 128-32,768 MiB custom) with the full SYSBIOS tree. They are published in
+the [MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/releases):
+
+- Windows: `MSXCore-WinStaller-x86.exe` (self-contained, requires administrator
+  rights; select the target disk in the GUI).
+- Linux: `MSXCore-LinuxStaller-x86.AppImage` (portable, self-contained; physical
+  writes elevate through `pkexec` or show the exact `sudo` command).
+- Optional persistence: enable the **persistent system** option in either tool to
+  add the ext2 `persistence` partition automatically (see below).
+
+> **WARNING — destructive:** writing to a drive erases its partition table and all
+> of its current content. **Preparing an internal drive is equivalent to destroying
+> its current content** (partitions, operating system and data). Internal drives are
+> disabled by default in both tools, require an explicit warning confirmation, and
+> the system/boot disk can never be selected or written. Back up first and use an
+> internal drive only when the whole disk is expendable (for example, a dedicated
+> MSXCore machine).
+
+Manual alternative (overwrites the whole content of the stick):
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
   (or `sudo dd if=msxcore-live-x86.img of=/dev/sdX bs=4M status=progress conv=fsync`)
@@ -200,7 +238,12 @@ partition is set with the `DATA_MB` variable (1 GB by default):
     DATA_MB=2048 sudo ./tools/make-usb-img.sh
 
 ## Persistence (optional, on the USB stick)
-1. Write `msxcore-live-x86.img` with `dd` or Rufus in DD mode.
+The quickest way is the **persistent system** option in WinStaller/LinuxStaller,
+which creates and populates the `persistence` partition automatically.
+
+To add it manually after writing `msxcore-live-x86.img`:
+1. Write `msxcore-live-x86.img` with `dd` or Rufus in DD mode (or use the installer
+   without the persistence option).
 2. Create another partition labelled `persistence` (ext4).
 3. Inside it create `persistence.conf` with:
 
