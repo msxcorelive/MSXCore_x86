@@ -113,9 +113,32 @@ proc msxmenu::extra_machines {} {
     return $out
 }
 
+# Directorio de usuario de openMSX (donde msx-sysbios crea los enlaces).
+proc msxmenu::user_share_dir {sub} {
+    if {[info exists ::env(OPENMSX_USER_DATA)] && $::env(OPENMSX_USER_DATA) ne ""} {
+        set base $::env(OPENMSX_USER_DATA)
+    } else {
+        set base [file join $::env(HOME) .openMSX share]
+    }
+    return [file join $base $sub]
+}
+
+# Extensiones de usuario enlazadas desde MSXMEDIA/SYSBIOS/extensions.
+proc msxmenu::user_extensions {} {
+    set out {}
+    set dir [msxmenu::user_share_dir extensions]
+    foreach f [lsort [glob -nocomplain -directory $dir *.xml]] {
+        set real [msxmenu::resolve_links $f]
+        if {[string match "*/msx-media/sysbios/extensions/*" [string tolower $real]]} {
+            lappend out [file rootname [file tail $f]]
+        }
+    }
+    return $out
+}
+
 proc msxmenu::open {} {
-    # Menu F8 con el mismo diseno de siempre. Si hay maquinas extra en
-    # MSXMEDIA/SYSBIOS se anade una entrada que abre un submenu con su lista.
+    # Menu F8 con el mismo diseno de siempre. Si hay maquinas o extensiones
+    # extra en MSXMEDIA/SYSBIOS se anaden entradas que abren sus submenus.
     set items [list "@general" \
                     "machine:MSX1_MSXCore" "machine:MSX2_MSXCore"]
     set presentation [list "General Menu" \
@@ -124,6 +147,11 @@ proc msxmenu::open {} {
     if {$n > 0} {
         lappend items "@more"
         lappend presentation "More machines ($n)..."
+    }
+    set ne [llength [msxmenu::user_extensions]]
+    if {$ne > 0} {
+        lappend items "@extensions"
+        lappend presentation "More extensions ($ne)..."
     }
     lappend items "@reset" "@close"
     lappend presentation "Reset MSX" "Close menu"
@@ -164,10 +192,37 @@ proc msxmenu::machines_menu {} {
     osd_menu::menu_create [osd_menu::prepare_menu_list $items 10 $def]
 }
 
+proc msxmenu::extensions_menu {} {
+    # Submenu con las extensiones de usuario enlazadas desde MSXMEDIA.
+    set items {}
+    set presentation {}
+    foreach name [msxmenu::user_extensions] {
+        lappend items "extension:$name"
+        lappend presentation "$name \[MSXMEDIA\]"
+    }
+    lappend items "@back"
+    lappend presentation "Back"
+    set def {
+        execute msxmenu::action
+        font-size 12
+        border-size 4
+        width 340
+        xpos 80
+        ypos 80
+        header { text "Available extensions" font-size 16 post-spacing 6 }
+    }
+    dict set def presentation $presentation
+    osd_menu::menu_create [osd_menu::prepare_menu_list $items 10 $def]
+}
+
 proc msxmenu::action {item} {
-    # "@more" abre el submenu encima del F8; "@back" solo cierra ese nivel.
+    # Los submenus se abren encima del F8; "@back" solo cierra ese nivel.
     if {$item eq "@more"} {
         msxmenu::machines_menu
+        return
+    }
+    if {$item eq "@extensions"} {
+        msxmenu::extensions_menu
         return
     }
     if {$item eq "@back"} {
@@ -183,6 +238,12 @@ proc msxmenu::action {item} {
             set cfg [string range $item 8 end]
             if {[catch {machine $cfg} err]} {
                 catch { message "Could not load $cfg: $err" error }
+            }
+        }
+        "extension:*" {
+            set ext [string range $item 10 end]
+            if {[catch {ext $ext} err]} {
+                catch { message "Could not insert $ext: $err" error }
             }
         }
     }

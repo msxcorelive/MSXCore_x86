@@ -100,10 +100,11 @@ regenera el primer build.
 - Arranca en **MSX1** con el perfil `MSX1_MSXCore` (zerobas MSX1)
 - **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu /
   MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu. Si hay
-  maquinas extra en `MSXMEDIA/SYSBIOS/machines` aparece ademas
-  `More machines (N)...`, que abre un submenu con su lista (las de MSXMEDIA
-  marcadas como `[MSXMEDIA]`); la lista se genera al abrir el submenu y
-  `Back` (o la tecla B) regresa al menu F8
+  maquinas extra en `MSXMEDIA/SYSBIOS/machines` o extensiones en
+  `MSXMEDIA/SYSBIOS/extensions` aparecen ademas `More machines (N)...` y
+  `More extensions (N)...`, que abren submenus con sus listas (las de
+  MSXMEDIA marcadas como `[MSXMEDIA]`); la lista se genera al abrir el
+  submenu y `Back` (o la tecla B) regresa al menu F8
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
 - openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
@@ -150,38 +151,44 @@ anteriores; se conservan `ROM`, `CAS`, `DSK`, `UTILES`, `SYSBIOS`, las
 carpetas con contenido y las de memorias conectadas en ese momento. Desde
 Windows, macOS o Linux aparece como una unidad normal con estas carpetas:
 
-    ROM/    CAS/    DSK/    UTILES/    SYSBIOS/
+    ROM/    CAS/    DSK/    UTILES/    SYSBIOS/    LOCALDISK/
 
 Copia ahi las ROMs de cartucho, las cintas (CAS) y los discos (DSK) y estaran
 disponibles en openMSX desde el menu **Media**. Al ser FAT32 se puede escribir
 desde cualquier sistema operativo. En Windows aparece como una unidad mas; si
 no se le asigna letra automaticamente, asignala desde Administracion de discos.
 
-### Maquinas MSX alternativas (SYSBIOS)
-`SYSBIOS/` contiene definiciones de maquina de openMSX y sus ROMs, para que
-aparezcan en el menu de maquinas de openMSX:
+### Maquinas y extensiones MSX alternativas (SYSBIOS)
+`SYSBIOS/` contiene datos de usuario de openMSX y sus ROMs, para anadirlos
+desde MSXMEDIA (USB en el sistema live o carpeta local en el sistema
+instalado):
 
-    SYSBIOS/machines/       ficheros XML de maquina (*.xml)
-    SYSBIOS/systemroms/     ficheros ROM que usan esas maquinas
-    SYSBIOS/LEEME.txt       instrucciones (castellano)
-    SYSBIOS/README.txt      instrucciones (ingles)
+    SYSBIOS/machines/       ficheros XML de maquina (*.xml) y subcarpetas opcionales
+    SYSBIOS/extensions/     ficheros XML de extension (*.xml) y subcarpetas opcionales
+    SYSBIOS/systemroms/     ficheros ROM usados por maquinas y extensiones
+    SYSBIOS/README.TXT      instrucciones (ingles y castellano)
 
 Copia el XML de la maquina en `SYSBIOS/machines/` y sus ROMs en
 `SYSBIOS/systemroms/` (se permiten subcarpetas; openMSX localiza las ROMs por
 su SHA-1). Si el XML usa rutas relativas, copia tambien su subcarpeta dentro
-de `SYSBIOS/machines/`. Despues reinicia openMSX o el equipo: la maquina
-anadida aparece en el submenu **F8 -> More machines...** (y tambien en **F8 ->
-General Menu -> Hardware... -> Change Machine...** y en la barra de menu
-superior). Al arrancar, `start-openmsx.sh` enlaza `SYSBIOS/machines/*.xml` (y
-sus subcarpetas) en `~/.openMSX/share/machines/` y `SYSBIOS/systemroms/` en
-`~/.openMSX/share/systemroms/SYSBIOS`.
+de `SYSBIOS/machines/`. Para anadir una extension, copia su XML en
+`SYSBIOS/extensions/` y su ROM, si la necesita, en `SYSBIOS/systemroms/`.
+Despues reinicia openMSX o el equipo: las maquinas aparecen en el submenu
+**F8 -> More machines...**, las extensiones en **F8 -> More extensions...**,
+y ambas tambien en la barra de menu superior y en la consola de openMSX.
+Al arrancar, `/usr/local/bin/msx-sysbios` enlaza `SYSBIOS/machines/*.xml`,
+`SYSBIOS/extensions/*.xml` (y sus subcarpetas) en `~/.openMSX/share/machines/`
+y `~/.openMSX/share/extensions/`, y `SYSBIOS/systemroms/` en
+`~/.openMSX/share/systemroms/SYSBIOS`. En el sistema instalado tambien se lee
+`USB-MSXMEDIA/SYSBIOS` como respaldo de menor prioridad.
 
 Ejemplo incluido: **RainBIOS MSX1** (firmware libre BSD-3-Clause,
 https://github.com/salvogendut/rainbios) en
-`SYSBIOS/machines/RainBIOS_MSX1.xml` y `SYSBIOS/systemroms/rainbios_msx1.rom`.
-Aparece en **F8 -> More machines...** como `RainBIOS MSX1` `[MSXMEDIA]` y
+`SYSBIOS/machines/RainBIOS_MSX1.xml` y `SYSBIOS/systemroms/rainbios_msx1.rom`;
+aparece en **F8 -> More machines...** como `RainBIOS MSX1` `[MSXMEDIA]` y
 sirve de plantilla para anadir otras maquinas (licencia en
-`SYSBIOS/RainBIOS-LICENSES.txt`).
+`SYSBIOS/RainBIOS-LICENSES.txt`). El mismo ejemplo e instrucciones se incluyen
+en las tres variantes de MSXCore.
 
 ## Dispositivos USB externos
 Cualquier otra memoria USB (vfat/exfat/ntfs/ext2-4), con o sin tabla de
@@ -261,8 +268,9 @@ Para anadirla a mano despues de grabar `msxcore-live-x86.img`:
     assets/machines/           perfiles de maquina de openMSX (C-BIOS y zerobas)
     assets/systemroms/         ROMs de firmware libre (C-BIOS y zerobas)
     assets/licenses/           licencias del firmware libre
-    assets/sysbios/            instrucciones de SYSBIOS copiadas a MSXMEDIA
-    assets/scripts/            menu F8 de openMSX
+    assets/msxmedia/           README.TXT y LEEME.TXT superiores de MSXMEDIA
+    assets/sysbios/            README de SYSBIOS (bilingue) y ejemplo RainBIOS
+    assets/scripts/            menu F8 de openMSX y msx-sysbios.sh
     assets/udev/               reglas de automontaje USB
     assets/usb/                scripts de montaje de memorias USB
     assets/bootloaders/        plantilla del menu de syslinux (BIOS)

@@ -31,7 +31,7 @@ for d in "$BASE"/*/; do
 
     # Carpetas de datos del sistema: nunca se tocan
     case "$name" in
-        ROM|CAS|DSK|UTILES|SYSBIOS) continue ;;
+        ROM|CAS|DSK|UTILES|SYSBIOS|LOCALDISK) continue ;;
     esac
 
     # Memoria montada en este momento: se conserva

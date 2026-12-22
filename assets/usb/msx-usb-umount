@@ -29,7 +29,7 @@ targets=$( { awk -v d="/dev/$base" '
 # Solo se borran las carpetas de memorias, nunca las de datos ni la raiz
 for t in $targets; do
     case "$t" in
-        "$BASE"|"$BASE/ROM"|"$BASE/CAS"|"$BASE/DSK"|"$BASE/UTILES"|"$BASE/SYSBIOS") continue ;;
+        "$BASE"|"$BASE/ROM"|"$BASE/CAS"|"$BASE/DSK"|"$BASE/UTILES"|"$BASE/SYSBIOS"|"$BASE/LOCALDISK") continue ;;
         "$BASE"/*) ;;
         *) continue ;;
     esac

@@ -294,6 +294,10 @@ chmod +x "$PROJ"/config/includes.chroot/usr/local/bin/msx-usb-mount \
          "$PROJ"/config/includes.chroot/usr/local/bin/msx-usb-umount \
          "$PROJ"/config/includes.chroot/usr/local/bin/msx-usb-clean
 
+# Sincroniza MSXMEDIA/SYSBIOS (maquinas, extensiones y ROMs) con openMSX
+cp "$PROJ"/assets/scripts/msx-sysbios.sh "$PROJ"/config/includes.chroot/usr/local/bin/msx-sysbios
+chmod +x "$PROJ"/config/includes.chroot/usr/local/bin/msx-sysbios
+
 # Limpieza al arrancar: borra las carpetas vacias que dejan las memorias USB
 # montadas en ejecuciones anteriores. Conserva ROM/CAS/DSK/UTILES, las que son
 # punto de montaje activo y las que tienen contenido.
@@ -340,45 +344,9 @@ dump() {
 /usr/local/bin/msx-volume-100.sh || true
 
 MENU="$HOME/.openMSX/share/scripts/msx_menu.tcl"
-MEDIA="$HOME/msx-media"
-MACHINES="$HOME/.openMSX/share/machines"
-SYSTEMROMS="$HOME/.openMSX/share/systemroms"
 
-# Enlaza las maquinas y ROMs que el usuario haya dejado en MSXMEDIA/SYSBIOS
-# para que openMSX las encuentre en .openMSX/share/machines y systemroms.
-# Espera un poco a que udev monte MSXMEDIA.
-setup_sysbios() {
-    local n=0 f d name
-    while [ ! -d "$MEDIA/SYSBIOS" ] && [ "$n" -lt 40 ]; do
-        sleep 0.25
-        n=$((n + 1))
-    done
-    if [ ! -d "$MEDIA/SYSBIOS" ]; then
-        say "SYSBIOS no disponible (MSXMEDIA no montada)"
-        return 0
-    fi
-    mkdir -p "$MACHINES" "$SYSTEMROMS"
-    if [ -d "$MEDIA/SYSBIOS/machines" ]; then
-        for f in "$MEDIA/SYSBIOS/machines"/*.xml; do
-            [ -f "$f" ] || continue
-            name=$(basename "$f")
-            rm -f "$MACHINES/$name"
-            ln -s "$f" "$MACHINES/$name" || true
-        done
-        for d in "$MEDIA/SYSBIOS/machines"/*/; do
-            [ -d "$d" ] || continue
-            name=$(basename "$d")
-            rm -rf "$MACHINES/$name"
-            ln -s "${d%/}" "$MACHINES/$name" || true
-        done
-    fi
-    if [ -d "$MEDIA/SYSBIOS/systemroms" ]; then
-        rm -f "$SYSTEMROMS/SYSBIOS"
-        ln -s "$MEDIA/SYSBIOS/systemroms" "$SYSTEMROMS/SYSBIOS" || true
-    fi
-    say "SYSBIOS: maquinas y ROMs de MSXMEDIA enlazadas"
-}
-setup_sysbios
+# Maquinas, extensiones y ROMs extra de MSXMEDIA/SYSBIOS
+/usr/local/bin/msx-sysbios || true
 
 # openMSX normal. En una imagen de diagnostico (/etc/msx-debug, con gdb
 # instalado) se arranca bajo gdb y la traza va a la consola serie: es la
@@ -443,7 +411,17 @@ mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/screenshots
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openmsx
 rm -rf "$PROJ"/config/includes.chroot/home/msx/msx-media
-mkdir -p "$PROJ"/config/includes.chroot/home/msx/msx-media
+MSXMEDIA_DIR="$PROJ"/config/includes.chroot/home/msx/msx-media
+mkdir -p "$MSXMEDIA_DIR"/ROM "$MSXMEDIA_DIR"/CAS "$MSXMEDIA_DIR"/DSK \
+         "$MSXMEDIA_DIR"/UTILES "$MSXMEDIA_DIR"/LOCALDISK \
+         "$MSXMEDIA_DIR"/SYSBIOS/machines \
+         "$MSXMEDIA_DIR"/SYSBIOS/extensions \
+         "$MSXMEDIA_DIR"/SYSBIOS/systemroms
+cp "$PROJ"/assets/msxmedia/README.TXT "$PROJ"/assets/msxmedia/LEEME.TXT "$MSXMEDIA_DIR"/
+cp "$PROJ"/assets/sysbios/README.txt "$MSXMEDIA_DIR"/SYSBIOS/README.TXT
+cp "$PROJ"/assets/sysbios/machines/*.xml "$MSXMEDIA_DIR"/SYSBIOS/machines/
+cp "$PROJ"/assets/sysbios/systemroms/* "$MSXMEDIA_DIR"/SYSBIOS/systemroms/
+cp "$PROJ"/assets/licenses/RainBIOS-LICENSES.txt "$MSXMEDIA_DIR"/SYSBIOS/
 cp "$PROJ"/assets/systemroms/*.rom "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms/
 cp "$PROJ"/assets/machines/*.xml "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines/
 cp "$PROJ"/assets/scripts/msx_menu.tcl "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts/
@@ -631,6 +609,7 @@ touch /home/msx/.Xauthority
 chown -R msx:msx /home/msx
 chmod 755 /home/msx
 chmod +x /home/msx/.local/bin/start-openmsx.sh /home/msx/.xinitrc
+chmod +x /usr/local/bin/msx-sysbios
 
 # Contrasena fija del kiosco
 echo 'msx:msxcore' | chpasswd

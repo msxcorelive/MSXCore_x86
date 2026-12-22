@@ -1,6 +1,6 @@
 #!/bin/bash
 # Genera msxcore-live-x86.img: ISO hibrida (BIOS+UEFI) + particion FAT32 "MSXMEDIA"
-# con las carpetas ROM/CAS/DSK/UTILES y SYSBIOS (maquinas alternativas),
+# con ROM/CAS/DSK/UTILES, SYSBIOS (machines, extensions y systemroms) y LOCALDISK,
 # montada en /home/msx/msx-media.
 #
 # Uso:  sudo ./tools/make-usb-img.sh
@@ -14,9 +14,10 @@ DATA_MB="${DATA_MB:-1024}"
 LABEL="MSXMEDIA"
 
 [ -f "$ISO" ] || { echo "ERROR: falta $ISO (ejecuta build-msx.sh)"; exit 1; }
-for f in "$PROJ"/assets/sysbios/README.txt "$PROJ"/assets/sysbios/LEEME.txt \
+for f in "$PROJ"/assets/sysbios/README.txt \
          "$PROJ"/assets/sysbios/machines/RainBIOS_MSX1.xml \
-         "$PROJ"/assets/sysbios/systemroms/rainbios_msx1.rom; do
+         "$PROJ"/assets/sysbios/systemroms/rainbios_msx1.rom \
+         "$PROJ"/assets/msxmedia/README.TXT "$PROJ"/assets/msxmedia/LEEME.TXT; do
     [ -f "$f" ] || { echo "ERROR: falta $f"; exit 1; }
 done
 for t in python3 mformat mmd mcopy mdir sha256sum; do
@@ -56,33 +57,15 @@ PY
 OFF=$((START * 512))
 export MTOOLS_SKIP_CHECK=1 TZ=UTC
 mformat -i "$IMG@@$OFF" -F -v "$LABEL" -T "$DATA_SECTORS" ::
-mmd -i "$IMG@@$OFF" ::/ROM ::/CAS ::/DSK ::/UTILES ::/SYSBIOS
-mmd -i "$IMG@@$OFF" ::/SYSBIOS/machines ::/SYSBIOS/systemroms
-mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/LEEME.txt ::/SYSBIOS/LEEME.txt
-mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/README.txt ::/SYSBIOS/README.txt
+mmd -i "$IMG@@$OFF" ::/ROM ::/CAS ::/DSK ::/UTILES ::/SYSBIOS ::/LOCALDISK
+mmd -i "$IMG@@$OFF" ::/SYSBIOS/machines ::/SYSBIOS/extensions ::/SYSBIOS/systemroms
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/README.txt ::/SYSBIOS/README.TXT
 # Ejemplo listo para usar: RainBIOS MSX1 (maquina + ROM + licencia)
 mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/machines/* ::/SYSBIOS/machines/
 mcopy -i "$IMG@@$OFF" "$PROJ"/assets/sysbios/systemroms/* ::/SYSBIOS/systemroms/
 mcopy -i "$IMG@@$OFF" "$PROJ"/assets/licenses/RainBIOS-LICENSES.txt ::/SYSBIOS/RainBIOS-LICENSES.txt
-
-LEEME=$(mktemp)
-cat > "$LEEME" <<'TXT'
-Carpetas para openMSX
-=====================
-ROM/    ROMs de cartucho (.rom)
-CAS/    cintas (.cas)
-DSK/    discos (.dsk)
-UTILES/ cualquier otro fichero
-SYSBIOS/ maquinas MSX alternativas (ver SYSBIOS/LEEME.txt)
-
-Otras memorias USB que conectes al sistema aparecen como carpetas
-dentro de msx-media, con el nombre de su etiqueta.
-
-Copia aqui los ficheros desde cualquier sistema operativo (FAT32).
-En el MSX estan en /home/msx/msx-media y se cargan desde el menu Media.
-TXT
-mcopy -i "$IMG@@$OFF" "$LEEME" ::/LEEME.TXT
-rm -f "$LEEME"
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/msxmedia/README.TXT ::/README.TXT
+mcopy -i "$IMG@@$OFF" "$PROJ"/assets/msxmedia/LEEME.TXT ::/LEEME.TXT
 
 echo "== contenido de MSXMEDIA =="
 mdir -i "$IMG@@$OFF" -/ ::/ | sed '/^$/d'
