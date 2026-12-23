@@ -95,21 +95,32 @@ downloaded, the first build recreates it.
 - If the graphical session exits, the service restarts it
 
 ## Default MSX machine
-- Boots into **MSX1** with the `MSX1_MSXCore` profile (zerobas MSX1)
+- Boots into the default machine saved in `MSXMEDIA/SYSBIOS/default-machine.txt`,
+  or into **MSX1** with the `MSX1_MSXCore` profile (zerobas MSX1) when there
+  is no valid choice. If the default machine fails to start, `MSX1_MSXCore` is
+  tried and then `C-BIOS_MSX1`
 - **F8** or the **Windows/Start key** open the quick menu: General Menu /
-  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu. If there are
-  extra machines in `MSXMEDIA/SYSBIOS/machines` or extensions in
+  MSX1 zerobas / MSX2 C-BIOS / Reset MSX / Close menu, plus `Default: ...`
+  (default-machine selector). The active default is marked `[default]`. If
+  there are extra machines in `MSXMEDIA/SYSBIOS/machines` or extensions in
   `MSXMEDIA/SYSBIOS/extensions`, `More machines (N)...` and
   `More extensions (N)...` are shown too and open submenus with their lists
   (MSXMEDIA ones tagged `[MSXMEDIA]`); the list is built when the submenu
   opens and `Back` (or the B key) returns to the F8 menu
+- **Default: ...** opens the *Default machine* submenu with every machine
+  listed in F8 (the built-in MSX1/MSX2 and the SYSBIOS machines) and the
+  current one marked `[default]`. Selecting one saves
+  `MSXMEDIA/SYSBIOS/default-machine.txt` (used from the next openMSX start)
+  and updates the marks; choosing *MSX1 zerobas* there restores
+  `MSX1_MSXCore`. On a volatile live system the menu shows `Default: <id>
+  (session)` and *Default machine (not persistent)*
 - The full openMSX 19.1 menu bar (Machine, Media, ...) shows up when the mouse
   reaches the top of the screen
 - openMSX starts with `scanline 0` (scanlines disabled) for a clean pixel
   look; the rest of the openMSX video settings keep their defaults
 
 Available profiles:
-- `MSX1_MSXCore` (default): zerobas MSX1 profile (64 kB RAM, TMS9929A,
+- `MSX1_MSXCore` (standard): zerobas MSX1 profile (64 kB RAM, TMS9929A,
   MSX1 BASIC), with free zerobas ROMs
 - `MSX2_MSXCore`: C-BIOS MSX2 EU profile (512 kB RAM, V9938, RTC,
   MSX2 BASIC), with free C-BIOS ROMs
@@ -178,6 +189,16 @@ At startup `/usr/local/bin/msx-sysbios` links `SYSBIOS/machines/*.xml`,
 and `~/.openMSX/share/extensions/`, and `SYSBIOS/systemroms/` into
 `~/.openMSX/share/systemroms/SYSBIOS`. On an installed system
 `USB-MSXMEDIA/SYSBIOS` is also read as a lower-priority fallback.
+`SYSBIOS/default-machine.txt` stores the optional default machine: one line
+with its exact ID, for example `RainBIOS_MSX1` (optional `.xml` suffix, blank
+lines and `#` comments ignored; maximum 64 characters, ASCII letters, digits,
+`_`, `.` and `-`, never a path or code). The local file is read first and
+`USB-MSXMEDIA/SYSBIOS/default-machine.txt` is the installed-system fallback.
+A missing, invalid or unavailable choice is logged in `~/openmsx.log` and
+`MSX1_MSXCore` is used. The F8 *Default: ...* submenu creates or replaces the
+local file. It is persistent on installed systems and on live with live-boot
+persistence or the writable `MSXMEDIA` USB partition; otherwise the menu marks
+it `(session)`.
 
 Included example: **RainBIOS MSX1** (free firmware, BSD-3-Clause,
 https://github.com/salvogendut/rainbios) in `SYSBIOS/machines/RainBIOS_MSX1.xml`

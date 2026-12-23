@@ -10,6 +10,17 @@ namespace eval msxmenu {}
 # Perfiles de MSXCore que siempre aparecen en el menu F8.
 set ::msxmenu::builtin {MSX1_MSXCore MSX2_MSXCore}
 
+# Maquina predeterminada activa (marcador SYSBIOS/default-machine.txt).
+set ::msxmenu::current_default "MSX1_MSXCore"
+set ::msxmenu::default_persistent 0
+
+proc msxmenu::machine_available {cfg} {
+    if {[lsearch -exact $::msxmenu::builtin $cfg] >= 0} { return 1 }
+    set p ""
+    catch {set p [msxmenu::config_path $cfg]}
+    return [expr {$p ne ""}]
+}
+
 # Configs de maquina que interesan en el menu: los perfiles de MSXCore y las
 # maquinas de usuario/MSXMEDIA (enlazadas en ~/.openMSX/share/machines). Las
 # maquinas estandar de openMSX (share/machines del sistema) se omiten.
@@ -96,7 +107,7 @@ proc msxmenu::machine_label {cfg} {
         append extra [string toupper $region]
     }
     if {$extra ne ""} { append name " ($extra)" }
-    if {[info exists ::default_machine] && $cfg eq $::default_machine} {
+    if {$cfg eq $::msxmenu::current_default} {
         append name " \[default\]"
     }
     if {[msxmenu::from_sysbios $cfg]} { append name " \[MSXMEDIA\]" }
@@ -136,13 +147,144 @@ proc msxmenu::user_extensions {} {
     return $out
 }
 
+# Ruta del fichero que se escribe desde el menu F8. El lanzador exporta
+# MSX_DEFAULT_MACHINE_FILE (prioridad local de MSXMEDIA/SYSBIOS).
+proc msxmenu::default_machine_file {} {
+    if {[info exists ::env(MSX_DEFAULT_MACHINE_FILE)] && $::env(MSX_DEFAULT_MACHINE_FILE) ne ""} {
+        return $::env(MSX_DEFAULT_MACHINE_FILE)
+    }
+    if {[info exists ::env(MSX_MEDIA_DIR)] && $::env(MSX_MEDIA_DIR) ne ""} {
+        return [file join $::env(MSX_MEDIA_DIR) SYSBIOS default-machine.txt]
+    }
+    set home "/home/msx"
+    if {[info exists ::env(HOME)] && $::env(HOME) ne ""} { set home $::env(HOME) }
+    return [file join $home msx-media SYSBIOS default-machine.txt]
+}
+
+# Ficheros de marcador en orden de prioridad (local y respaldo USB).
+proc msxmenu::marker_read_paths {} {
+    set out {}
+    if {[info exists ::env(MSX_DEFAULT_MACHINE_SOURCE)] && $::env(MSX_DEFAULT_MACHINE_SOURCE) ne ""} {
+        lappend out $::env(MSX_DEFAULT_MACHINE_SOURCE)
+    }
+    if {[info exists ::env(MSX_DEFAULT_MACHINE_FILE)] && $::env(MSX_DEFAULT_MACHINE_FILE) ne ""} {
+        lappend out $::env(MSX_DEFAULT_MACHINE_FILE)
+    }
+    if {[info exists ::env(MSX_MEDIA_DIR)] && $::env(MSX_MEDIA_DIR) ne ""} {
+        lappend out [file join $::env(MSX_MEDIA_DIR) SYSBIOS default-machine.txt]
+    }
+    set home "/home/msx"
+    if {[info exists ::env(HOME)] && $::env(HOME) ne ""} { set home $::env(HOME) }
+    lappend out [file join $home msx-media SYSBIOS default-machine.txt]
+    foreach p [glob -nocomplain -directory [file join $home msx-media] \
+                   USB-MSXMEDIA*/SYSBIOS/default-machine.txt] {
+        lappend out $p
+    }
+    return $out
+}
+
+# Devuelve el ID valido del marcador o "" si falta / es invalido.
+proc msxmenu::parse_marker {path} {
+    if {![file isfile $path] || ![file readable $path]} { return "" }
+    if {[catch {set fh [::open $path r]} err]} { return "" }
+    if {[catch {set data [read $fh]} err]} {
+        catch {close $fh}
+        return ""
+    }
+    close $fh
+    set id ""
+    set useful 0
+    foreach raw [split $data "\n"] {
+        set line [string trim [string map [list "\r" ""] $raw]]
+        if {$line eq ""} continue
+        if {[string index $line 0] eq "#"} continue
+        if {$useful} { return "" }
+        set id $line
+        set useful 1
+    }
+    if {!$useful} { return "" }
+    if {[string match "*.xml" $id]} {
+        set id [string range $id 0 end-4]
+    }
+    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $id]} { return "" }
+    return $id
+}
+
+proc msxmenu::init_defaults {} {
+    set id "MSX1_MSXCore"
+    set have_env 0
+    if {[info exists ::env(MSX_DEFAULT_MACHINE)] && $::env(MSX_DEFAULT_MACHINE) ne ""} {
+        set have_env 1
+        set cand $::env(MSX_DEFAULT_MACHINE)
+        if {[regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $cand] \
+            && [msxmenu::machine_available $cand]} {
+            set id $cand
+        }
+    }
+    if {!$have_env} {
+        foreach p [msxmenu::marker_read_paths] {
+            if {![file isfile $p]} continue
+            set cand [msxmenu::parse_marker $p]
+            if {$cand ne "" && [msxmenu::machine_available $cand]} {
+                set id $cand
+            }
+            break
+        }
+    }
+    set ::msxmenu::current_default $id
+    if {[info exists ::env(MSX_DEFAULT_MACHINE_PERSISTENT)] \
+        && $::env(MSX_DEFAULT_MACHINE_PERSISTENT) eq "1"} {
+        set ::msxmenu::default_persistent 1
+    } else {
+        set ::msxmenu::default_persistent 0
+    }
+}
+
+proc msxmenu::save_default {cfg} {
+    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $cfg]} {
+        error "invalid machine id: $cfg"
+    }
+    if {![msxmenu::machine_available $cfg]} {
+        error "machine not available: $cfg"
+    }
+    set path [msxmenu::default_machine_file]
+    if {$path eq ""} { error "cannot determine MSXMEDIA/SYSBIOS path" }
+    set dir [file dirname $path]
+    if {[catch {file mkdir $dir} err]} {
+        error "cannot create $dir: $err"
+    }
+    set tmp "$path.tmp.[pid]"
+    set fh ""
+    if {[catch {
+        set fh [::open $tmp w]
+        fconfigure $fh -translation lf
+        puts $fh $cfg
+        close $fh
+        set fh ""
+        file rename -force $tmp $path
+    } err]} {
+        if {$fh ne ""} { catch {close $fh} }
+        catch {file delete -force $tmp}
+        error $err
+    }
+    set ::msxmenu::current_default $cfg
+    catch {set ::env(MSX_DEFAULT_MACHINE) $cfg}
+    catch {set ::env(MSX_DEFAULT_MACHINE_SOURCE) $path}
+    return $path
+}
+
 proc msxmenu::open {} {
     # Menu F8 con el mismo diseno de siempre. Si hay maquinas o extensiones
     # extra en MSXMEDIA/SYSBIOS se anaden entradas que abren sus submenus.
     set items [list "@general" \
                     "machine:MSX1_MSXCore" "machine:MSX2_MSXCore"]
     set presentation [list "General Menu" \
-                          "MSX1 zerobas (default)" "MSX2 C-BIOS"]
+                          "MSX1 zerobas" "MSX2 C-BIOS"]
+    if {$::msxmenu::current_default eq "MSX1_MSXCore"} {
+        lset presentation 1 "MSX1 zerobas \[default\]"
+    } elseif {$::msxmenu::current_default eq "MSX2_MSXCore"} {
+        lset presentation 2 "MSX2 C-BIOS \[default\]"
+    }
     set n [llength [msxmenu::extra_machines]]
     if {$n > 0} {
         lappend items "@more"
@@ -153,8 +295,15 @@ proc msxmenu::open {} {
         lappend items "@extensions"
         lappend presentation "More extensions ($ne)..."
     }
-    lappend items "@reset" "@close"
-    lappend presentation "Reset MSX" "Close menu"
+    set cur $::msxmenu::current_default
+    if {[string length $cur] > 22} {
+        set cur "[string range $cur 0 18]..."
+    }
+    if {!$::msxmenu::default_persistent} {
+        append cur " (session)"
+    }
+    lappend items "@default" "@reset" "@close"
+    lappend presentation "Default: $cur..." "Reset MSX" "Close menu"
     set def {
         execute msxmenu::action
         font-size 12
@@ -192,6 +341,33 @@ proc msxmenu::machines_menu {} {
     osd_menu::menu_create [osd_menu::prepare_menu_list $items 10 $def]
 }
 
+proc msxmenu::defaults_menu {} {
+    # Submenu para marcar como predeterminada cualquiera de las maquinas que
+    # lista el menu F8: las integradas y las extra de MSXMEDIA/SYSBIOS.
+    set items {}
+    set presentation {}
+    foreach cfg [concat $::msxmenu::builtin [msxmenu::extra_machines]] {
+        lappend items "default:$cfg"
+        lappend presentation [msxmenu::machine_label $cfg]
+    }
+    lappend items "@back"
+    lappend presentation "Back"
+    set header "Default machine"
+    if {!$::msxmenu::default_persistent} {
+        set header "Default machine (not persistent)"
+    }
+    set def [list \
+        execute msxmenu::action \
+        font-size 12 \
+        border-size 4 \
+        width 340 \
+        xpos 80 \
+        ypos 80 \
+        header [list text $header font-size 16 post-spacing 6]]
+    dict set def presentation $presentation
+    osd_menu::menu_create [osd_menu::prepare_menu_list $items 10 $def]
+}
+
 proc msxmenu::extensions_menu {} {
     # Submenu con las extensiones de usuario enlazadas desde MSXMEDIA.
     set items {}
@@ -225,6 +401,10 @@ proc msxmenu::action {item} {
         msxmenu::extensions_menu
         return
     }
+    if {$item eq "@default"} {
+        msxmenu::defaults_menu
+        return
+    }
     if {$item eq "@back"} {
         osd_menu::menu_close_top
         return
@@ -234,6 +414,14 @@ proc msxmenu::action {item} {
         "@general" { main_menu_toggle }
         "@reset"   { reset }
         "@close"   { }
+        "default:*" {
+            set cfg [string range $item 8 end]
+            if {[catch {msxmenu::save_default $cfg} err]} {
+                catch { message "Could not save default machine: $err" error }
+            } else {
+                msxmenu::open
+            }
+        }
         "machine:*" {
             set cfg [string range $item 8 end]
             if {[catch {machine $cfg} err]} {
@@ -248,6 +436,9 @@ proc msxmenu::action {item} {
         }
     }
 }
+
+# Inicializa la maquina predeterminada antes de abrir el menu.
+msxmenu::init_defaults
 
 bind F8 msxmenu::open
 # En openMSX la tecla Windows/Start es LSUPER/RSUPER. META solo es el

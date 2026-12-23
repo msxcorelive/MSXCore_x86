@@ -97,21 +97,34 @@ regenera el primer build.
 - Si la sesion grafica se cierra, el servicio la reinicia sola
 
 ## Maquina MSX por defecto
-- Arranca en **MSX1** con el perfil `MSX1_MSXCore` (zerobas MSX1)
+- Arranca en la maquina predeterminada guardada en
+  `MSXMEDIA/SYSBIOS/default-machine.txt`, o en **MSX1** con el perfil
+  `MSX1_MSXCore` (zerobas MSX1) si no hay una eleccion valida. Si la maquina
+  predeterminada falla al arrancar, se prueba `MSX1_MSXCore` y luego
+  `C-BIOS_MSX1`
 - **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu /
-  MSX1 zerobas (default) / MSX2 C-BIOS / Reset MSX / Close menu. Si hay
-  maquinas extra en `MSXMEDIA/SYSBIOS/machines` o extensiones en
-  `MSXMEDIA/SYSBIOS/extensions` aparecen ademas `More machines (N)...` y
-  `More extensions (N)...`, que abren submenus con sus listas (las de
-  MSXMEDIA marcadas como `[MSXMEDIA]`); la lista se genera al abrir el
-  submenu y `Back` (o la tecla B) regresa al menu F8
+  MSX1 zerobas / MSX2 C-BIOS / Reset MSX / Close menu, ademas de `Default:
+  ...` (selector de maquina predeterminada). La maquina predeterminada activa
+  se marca como `[default]`. Si hay maquinas extra en
+  `MSXMEDIA/SYSBIOS/machines` o extensiones en `MSXMEDIA/SYSBIOS/extensions`
+  aparecen ademas `More machines (N)...` y `More extensions (N)...`, que abren
+  submenus con sus listas (las de MSXMEDIA marcadas como `[MSXMEDIA]`); la
+  lista se genera al abrir el submenu y `Back` (o la tecla B) regresa al menu
+  F8
+- **Default: ...** abre el submenu *Default machine* con todas las maquinas
+  listadas en F8 (las integradas MSX1/MSX2 y las de SYSBIOS) y la actual
+  marcada `[default]`. Al elegir una se guarda
+  `MSXMEDIA/SYSBIOS/default-machine.txt` (se usa en el siguiente arranque de
+  openMSX) y se actualizan las marcas; elegir *MSX1 zerobas* ahi restaura
+  `MSX1_MSXCore`. En un live volatil el menu muestra `Default: <id> (session)`
+  y *Default machine (not persistent)*
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
 - openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
   limpia; el resto de ajustes de video de openMSX quedan por defecto
 
 Perfiles disponibles:
-- `MSX1_MSXCore` (por defecto): perfil zerobas MSX1 (64 kB RAM, TMS9929A,
+- `MSX1_MSXCore` (estandar): perfil zerobas MSX1 (64 kB RAM, TMS9929A,
   BASIC MSX1), con ROMs libres de zerobas
 - `MSX2_MSXCore`: perfil C-BIOS MSX2 EU (512 kB RAM, V9938, RTC,
   BASIC MSX2), con ROMs libres de C-BIOS
@@ -181,6 +194,16 @@ Al arrancar, `/usr/local/bin/msx-sysbios` enlaza `SYSBIOS/machines/*.xml`,
 y `~/.openMSX/share/extensions/`, y `SYSBIOS/systemroms/` en
 `~/.openMSX/share/systemroms/SYSBIOS`. En el sistema instalado tambien se lee
 `USB-MSXMEDIA/SYSBIOS` como respaldo de menor prioridad.
+`SYSBIOS/default-machine.txt` guarda la maquina predeterminada opcional: una
+linea con su ID exacto, por ejemplo `RainBIOS_MSX1` (sufijo `.xml` opcional,
+se ignoran lineas vacias y comentarios `#`; maximo 64 caracteres, letras y
+digitos ASCII, `_`, `.` y `-`, nunca una ruta ni codigo). Se lee primero el
+fichero local y `USB-MSXMEDIA/SYSBIOS/default-machine.txt` es el respaldo del
+sistema instalado. Si falta, es invalido o la maquina no esta disponible se
+anota en `~/openmsx.log` y se usa `MSX1_MSXCore`. El submenu F8 *Default: ...*
+crea o reemplaza el fichero local. Es persistente en sistemas instalados y en
+live con persistencia de live-boot o con la particion USB `MSXMEDIA`
+escribible; si no, el menu lo marca como `(session)`.
 
 Ejemplo incluido: **RainBIOS MSX1** (firmware libre BSD-3-Clause,
 https://github.com/salvogendut/rainbios) en
