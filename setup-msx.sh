@@ -570,6 +570,10 @@ cp "$PROJ"/assets/udev/99-usb-automount.rules "$PROJ"/config/includes.chroot/etc
 
 mkdir -p "$PROJ"/config/bootloaders/syslinux_common
 cp "$PROJ"/assets/bootloaders/live.cfg.in "$PROJ"/config/bootloaders/syslinux_common/live.cfg.in
+# Menu GRUB (UEFI): entrada normal con persistencia opcional; seguridad y
+# verificacion de checksums sin persistencia.
+mkdir -p "$PROJ"/config/bootloaders/grub-pc
+cp "$PROJ"/assets/bootloaders/grub.cfg "$PROJ"/config/bootloaders/grub-pc/grub.cfg
 
 # openMSX 19.1: bookworm empaqueta la 18, asi que se compila desde el tarball
 # oficial (el ultimo que funciona sin OpenGL 2, ideal para GPUs de 32 bits).
@@ -774,13 +778,6 @@ cd "$PROJ"
 # Config nueva y limpia para el live-build de Debian
 rm -rf "$PROJ"/config/binary "$PROJ"/config/bootstrap "$PROJ"/config/chroot \
        "$PROJ"/config/common "$PROJ"/config/source "$PROJ"/config/archives
-
-# Etiquetas de GRUB: "MSXCore x86 Live" en lugar de "Live system"
-GRUBSCRIPT=/usr/lib/live/build/binary_grub_cfg
-if [ -f "$GRUBSCRIPT" ]; then
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR})"/Grub_live_menu_entry "MSXCore x86 Live"/' "$GRUBSCRIPT"
-    sed -i 's/Grub_live_menu_entry "Live system (${_FLAVOUR} fail-safe mode)"/Grub_live_menu_entry "MSXCore x86 Live (safe mode)"/' "$GRUBSCRIPT"
-fi
 
 # (el instalador de Debian esta desactivado en esta imagen)
 # i386 + bookworm: Debian 12 es la ultima version con soporte completo de 32

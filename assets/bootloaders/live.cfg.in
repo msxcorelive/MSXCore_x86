@@ -3,7 +3,7 @@ label live-@FLAVOUR@
 	menu default
 	linux @LINUX@
 	initrd @INITRD@
-	append @APPEND_LIVE@
+	append @APPEND_LIVE@ persistence persistence-storage=filesystem persistence-label=msxpersistence
 
 label live-@FLAVOUR@-failsafe
 	menu label MSXCore x86 Live (safe mode)
