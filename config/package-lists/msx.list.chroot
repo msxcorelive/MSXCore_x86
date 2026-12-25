@@ -18,6 +18,8 @@ wpasupplicant
 rfkill
 pkexec
 polkitd
+# lxpolkit es proveedor de polkit-1-auth-agent que exige network-manager-applet;
+# el hook 0100 borra su autostart XDG para evitar el error "No session for pid".
 lxpolkit
 synaptic
 # Gestor web de MSXMEDIA (Flask + Waitress) y resolucion mDNS (msxcore.local)

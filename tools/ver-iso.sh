@@ -116,11 +116,12 @@ else
     echo "FALTA: lanzadores graficos de Synaptic/Network Connections"
     MISSING="$MISSING lanzadores-graficos"
 fi
-if unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/autostart 2>/dev/null | grep -qF 'lxpolkit'; then
-    echo "FALTA: lxpolkit en autostart provoca el aviso 'No session for pid'"
+if grep -qE "squashfs-root/(etc/xdg/autostart/lxpolkit\.desktop|home/msx/\.config/autostart/lxpolkit\.desktop)( ->.*)?$" "$TMP/sq.txt" \
+   || unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/autostart 2>/dev/null | grep -qF 'lxpolkit'; then
+    echo "FALTA: autostart de lxpolkit provoca el aviso 'No session for pid'"
     MISSING="$MISSING lxpolkit-autostart"
 else
-    echo "OK    autostart de Openbox sin lxpolkit"
+    echo "OK    lxpolkit instalado pero sin autostart (ni XDG, ni openbox)"
 fi
 
 echo "===== GESTOR WEB (MSXMEDIA) ====="

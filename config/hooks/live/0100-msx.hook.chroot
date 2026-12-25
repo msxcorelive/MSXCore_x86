@@ -66,6 +66,12 @@ chmod +x /home/msx/.local/bin/start-openmsx.sh /home/msx/.xinitrc
 # Contrasena fija del kiosco
 echo 'msx:msxcore' | chpasswd
 
+# lxpolkit sigue instalado (network-manager-applet exige un polkit-1-auth-agent),
+# pero su autostart XDG lo lanzaba dentro de openbox y, sin sesion logind,
+# mostraba el error "No session for pid". Se desactiva solo su autostart.
+rm -f /etc/xdg/autostart/lxpolkit.desktop \
+      /home/msx/.config/autostart/lxpolkit.desktop
+
 # La imagen final usa los mirrors reales; el proxy local es solo para el build
 cat > /etc/apt/sources.list <<'EOS'
 deb http://deb.debian.org/debian bookworm main contrib non-free-firmware non-free
