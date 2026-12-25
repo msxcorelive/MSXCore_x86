@@ -117,10 +117,10 @@ else
     MISSING="$MISSING lanzadores-graficos"
 fi
 if unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/autostart 2>/dev/null | grep -qF 'lxpolkit'; then
-    echo "OK    agente PolicyKit (lxpolkit) en autostart de Openbox"
-else
-    echo "FALTA: lxpolkit no arranca con Openbox"
+    echo "FALTA: lxpolkit en autostart provoca el aviso 'No session for pid'"
     MISSING="$MISSING lxpolkit-autostart"
+else
+    echo "OK    autostart de Openbox sin lxpolkit"
 fi
 
 echo "===== FIRMWARE LIBRE Y PERFILES DE MAQUINA ====="

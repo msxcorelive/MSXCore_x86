@@ -264,12 +264,6 @@ EOF
 cat > "$PROJ"/config/includes.chroot/home/msx/.config/openbox/autostart <<'EOF'
 xset s off -dpms
 unclutter -idle 1 -root &
-# Agente de autenticacion de PolicyKit para Synaptic y Network Connections
-if command -v lxpolkit >/dev/null 2>&1; then
-    lxpolkit &
-elif [ -x /usr/lib/lxpolkit/lxpolkit ]; then
-    /usr/lib/lxpolkit/lxpolkit &
-fi
 /home/msx/.local/bin/start-openmsx.sh &
 EOF
 

@@ -169,8 +169,7 @@ cableadas, Wi-Fi y de otro tipo; a ifupdown solo le queda loopback.
 - **Herramientas graficas:** pulsa **F11** para salir de pantalla completa en
   openMSX y haz clic derecho en el escritorio; el menu de Openbox incluye
   *Synaptic Package Manager* y *Network Connections*. Sus lanzadores usan `sudo`
-  sin contrasena para el usuario `msx`, y tambien se inicia PolicyKit
-  (`lxpolkit`) para otras herramientas que lo necesiten.
+  sin contrasena para el usuario `msx`.
 - **Persistencia:** los paquetes instalados y los cambios de APT solo se
   conservan si existe la particion `msxpersistence` (ver
   [Persistencia](#persistencia-opcional-en-el-usb)); si no, duran solo la sesion

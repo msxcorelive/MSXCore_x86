@@ -164,8 +164,7 @@ and other network adapters; only loopback is left to ifupdown.
   (`--apt-indices false`).
 - **Graphical tools:** press **F11** to leave openMSX fullscreen and right-click
   the desktop; the Openbox menu includes *Synaptic Package Manager* and *Network
-  Connections*. Their launchers run with the `msx` user's passwordless `sudo`,
-  and PolicyKit (`lxpolkit`) is also started for other tools that need it.
+  Connections*. Their launchers run with the `msx` user's passwordless `sudo`.
 - **Persistence:** installed packages and APT changes are kept only when the
   `msxpersistence` partition is present (see
   [Persistence](#persistence-optional-on-the-usb-stick)); otherwise they last
