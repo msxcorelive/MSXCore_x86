@@ -193,6 +193,23 @@ available in openMSX from the **Media** menu. Being FAT32 it can be written
 from any operating system. On Windows it appears as one more drive; if no
 letter is assigned automatically, assign one from Disk Management.
 
+### Web manager (MSXMEDIA)
+`msxweb.service` runs `/usr/local/bin/msxweb.py` (Flask + Waitress) on port 80
+as user `msx`; `avahi-daemon` publishes the machine as `msxcore.local`. Open
+one of these from any device on the same network:
+
+- `http://msxcore.local/` (mDNS/Avahi)
+- `http://<IP-of-the-MSXCore-machine>/`
+
+Use HTTP basic auth with user `msx` and password `msxcore`. The web manager
+lists, uploads, downloads, renames, deletes and creates folders, and edits
+small text files inside `/home/msx/msx-media`. It refuses paths outside that
+folder and rejects symlink escapes. It is protected only by basic auth over
+plain HTTP, so keep it on a trusted LAN; the credentials can be changed with a
+systemd drop-in for `MSXWEB_PASSWORD` on `msxweb.service` (kept with
+`msxpersistence`). Changes to files in MSXMEDIA are written to the USB
+partition, so they are available in openMSX and persist on the stick.
+
 ### Alternative MSX machines and extensions (SYSBIOS)
 `SYSBIOS/` holds openMSX user data and its ROMs, so it can be added from
 MSXMEDIA (USB on the live system or the local folder on an installed system):
@@ -323,6 +340,7 @@ installed with `apt`/Synaptic and the network configuration.
     assets/scripts/            openMSX F8 menu and msx-sysbios.sh
     assets/udev/               USB automount rules
     assets/usb/                USB stick mount scripts
+    assets/web/                web manager (msxweb.py) and its icon
     assets/bootloaders/        syslinux (BIOS) menu template
     vendor/openmsx19/          openMSX 19.1 source tarball
     config/package-lists/      system package lists

@@ -27,6 +27,8 @@ systemctl set-default multi-user.target || true
 systemctl disable bluetooth.service 2>/dev/null || true
 systemctl disable apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
 systemctl enable NetworkManager.service || true
+systemctl enable msxweb.service || true
+systemctl enable avahi-daemon.service || true
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
 
 # Alt+F4 desactivado: copia del rc.xml de openbox sin el atajo de cierre

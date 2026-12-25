@@ -16,5 +16,6 @@ dentro de msx-media con el nombre de su etiqueta.
 
 En el sistema live esta carpeta es /home/msx/msx-media. En el sistema
 instalado es /home/<usuario>/msx-media del usuario creado por el instalador;
-una memoria USB etiquetada MSXMEDIA se monta ahi como USB-MSXMEDIA. La
-comparticion Samba y el gestor web exponen la misma carpeta.
+una memoria USB etiquetada MSXMEDIA se monta ahi como USB-MSXMEDIA.
+Gestor web: http://msxcore.local/ (usuario msx, contrasena msxcore).
+La comparticion Samba (cuando existe) y el gestor web exponen la misma carpeta.

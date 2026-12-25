@@ -199,6 +199,26 @@ disponibles en openMSX desde el menu **Media**. Al ser FAT32 se puede escribir
 desde cualquier sistema operativo. En Windows aparece como una unidad mas; si
 no se le asigna letra automaticamente, asignala desde Administracion de discos.
 
+### Gestor web (MSXMEDIA)
+`msxweb.service` ejecuta `/usr/local/bin/msxweb.py` (Flask + Waitress) en el
+puerto 80 como usuario `msx`; `avahi-daemon` publica el equipo como
+`msxcore.local`. Abre una de estas direcciones desde cualquier dispositivo de
+la misma red:
+
+- `http://msxcore.local/` (mDNS/Avahi)
+- `http://<IP-del-equipo-MSXCore>/`
+
+Usa autenticacion basica HTTP con usuario `msx` y contrasena `msxcore`. El
+gestor web permite listar, subir, descargar, renombrar, borrar y crear
+carpetas, y editar ficheros de texto pequenos dentro de
+`/home/msx/msx-media`. Rechaza rutas fuera de esa carpeta y enlaces simbolicos
+que escapen de ella. Solo esta protegido con autenticacion basica por HTTP sin
+cifrar, asi que usalo solo en una red local de confianza; las credenciales se
+pueden cambiar con un drop-in de systemd para `MSXWEB_PASSWORD` en
+`msxweb.service` (se conserva con `msxpersistence`). Los cambios en los
+ficheros de MSXMEDIA se escriben en la particion USB, por lo que estan
+disponibles en openMSX y permanecen en la memoria.
+
 ### Maquinas y extensiones MSX alternativas (SYSBIOS)
 `SYSBIOS/` contiene datos de usuario de openMSX y sus ROMs, para anadirlos
 desde MSXMEDIA (USB en el sistema live o carpeta local en el sistema
@@ -333,6 +353,7 @@ paquetes instalados con `apt`/Synaptic y la configuracion de red.
     assets/scripts/            menu F8 de openMSX y msx-sysbios.sh
     assets/udev/               reglas de automontaje USB
     assets/usb/                scripts de montaje de memorias USB
+    assets/web/                gestor web (msxweb.py) y su icono
     assets/bootloaders/        plantilla del menu de syslinux (BIOS)
     vendor/openmsx19/          tarball del codigo fuente de openMSX 19.1
     config/package-lists/      listas de paquetes del sistema

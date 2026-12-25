@@ -20,6 +20,11 @@ pkexec
 polkitd
 lxpolkit
 synaptic
+# Gestor web de MSXMEDIA (Flask + Waitress) y resolucion mDNS (msxcore.local)
+avahi-daemon
+libnss-mdns
+python3-flask
+python3-waitress
 xserver-xorg-core
 xserver-xorg-legacy
 xserver-xorg-input-libinput

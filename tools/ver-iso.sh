@@ -123,6 +123,54 @@ else
     echo "OK    autostart de Openbox sin lxpolkit"
 fi
 
+echo "===== GESTOR WEB (MSXMEDIA) ====="
+for f in \
+    usr/local/bin/msxweb.py \
+    etc/systemd/system/msxweb.service \
+    usr/share/icons/hicolor/32x32/apps/msxcore-live.png; do
+    if grep -qE "squashfs-root/${f}( ->.*)?$" "$TMP/sq.txt"; then
+        echo "OK    $f"
+    else
+        echo "FALTA $f"
+        MISSING="$MISSING $f"
+    fi
+done
+for p in python3-flask python3-waitress avahi-daemon libnss-mdns; do
+    if grep -q "^Package: $p\$" "$TMP/dpkg-status"; then
+        echo "OK    paquete instalado: $p"
+    else
+        echo "FALTA paquete: $p"
+        MISSING="$MISSING paquete:$p"
+    fi
+done
+if grep -qE "squashfs-root/etc/systemd/system/multi-user.target.wants/msxweb.service( ->.*)?$" "$TMP/sq.txt"; then
+    echo "OK    msxweb.service habilitado"
+else
+    echo "FALTA msxweb.service habilitado"
+    MISSING="$MISSING msxweb-enabled"
+fi
+if grep -qE "squashfs-root/etc/systemd/system/multi-user.target.wants/avahi-daemon.service( ->.*)?$" "$TMP/sq.txt"; then
+    echo "OK    avahi-daemon.service habilitado"
+else
+    echo "FALTA avahi-daemon.service habilitado"
+    MISSING="$MISSING avahi-enabled"
+fi
+if unsquashfs -cat "$SQ_SRC" etc/systemd/system/msxweb.service 2>/dev/null | grep -qF 'MSXWEB_ROOT=/home/msx/msx-media' \
+   && unsquashfs -cat "$SQ_SRC" etc/systemd/system/msxweb.service 2>/dev/null | grep -qF 'MSXWEB_PORT=80' \
+   && unsquashfs -cat "$SQ_SRC" usr/local/bin/msxweb.py 2>/dev/null | grep -qF 'from waitress import serve'; then
+    echo "OK    msxweb sirve /home/msx/msx-media en el puerto 80"
+else
+    echo "FALTA: configuracion del gestor web de MSXMEDIA"
+    MISSING="$MISSING msxweb-config"
+fi
+if unsquashfs -cat "$SQ_SRC" usr/local/bin/msxweb.py 2>/dev/null \
+   | python3 -c 'import sys; compile(sys.stdin.buffer.read().decode("utf-8"), "msxweb.py", "exec")' 2>/dev/null; then
+    echo "OK    msxweb.py compila con python3"
+else
+    echo "FALTA: msxweb.py no compila con python3"
+    MISSING="$MISSING msxweb-syntax"
+fi
+
 echo "===== FIRMWARE LIBRE Y PERFILES DE MAQUINA ====="
 for f in \
     home/msx/.openMSX/share/machines/MSX1_MSXCore.xml \

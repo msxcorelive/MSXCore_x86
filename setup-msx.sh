@@ -88,6 +88,11 @@ pkexec
 polkitd
 lxpolkit
 synaptic
+# Gestor web de MSXMEDIA (Flask + Waitress) y resolucion mDNS (msxcore.local)
+avahi-daemon
+libnss-mdns
+python3-flask
+python3-waitress
 xserver-xorg-core
 xserver-xorg-legacy
 xserver-xorg-input-libinput
@@ -378,6 +383,44 @@ WantedBy=multi-user.target
 SVC_EOF
 ln -sf /etc/systemd/system/msx-media-cleanup.service \
     "$PROJ"/config/includes.chroot/etc/systemd/system/multi-user.target.wants/msx-media-cleanup.service
+
+# Gestor web de MSXMEDIA (Flask + Waitress en el puerto 80, usuario msx)
+mkdir -p "$PROJ"/config/includes.chroot/usr/local/bin \
+         "$PROJ"/config/includes.chroot/etc/systemd/system \
+         "$PROJ"/config/includes.chroot/usr/share/icons/hicolor/32x32/apps
+cp "$PROJ"/assets/web/msxweb.py "$PROJ"/config/includes.chroot/usr/local/bin/msxweb.py
+cp "$PROJ"/assets/web/msxcore-live-32.png \
+   "$PROJ"/config/includes.chroot/usr/share/icons/hicolor/32x32/apps/msxcore-live.png
+cat > "$PROJ"/config/includes.chroot/etc/systemd/system/msxweb.service <<'SVC_EOF'
+[Unit]
+Description=MSXCore Live: gestor web de MSXMEDIA
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=msx
+Group=msx
+Environment=HOME=/home/msx
+Environment=MSXWEB_ROOT=/home/msx/msx-media
+Environment=MSXWEB_HOST=0.0.0.0
+Environment=MSXWEB_PORT=80
+Environment=MSXWEB_USER=msx
+Environment=MSXWEB_PASSWORD=msxcore
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/msx/msx-media
+PrivateTmp=yes
+Restart=always
+RestartSec=3
+ExecStart=/usr/bin/python3 /usr/local/bin/msxweb.py
+
+[Install]
+WantedBy=multi-user.target
+SVC_EOF
 
 cat > "$PROJ"/config/includes.chroot/home/msx/.local/bin/start-openmsx.sh <<'EOF'
 #!/bin/bash
@@ -772,6 +815,8 @@ systemctl set-default multi-user.target || true
 systemctl disable bluetooth.service 2>/dev/null || true
 systemctl disable apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
 systemctl enable NetworkManager.service || true
+systemctl enable msxweb.service || true
+systemctl enable avahi-daemon.service || true
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
 
 # Alt+F4 desactivado: copia del rc.xml de openbox sin el atajo de cierre
