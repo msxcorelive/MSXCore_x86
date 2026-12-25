@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox 3">
+    <item label="Synaptic Package Manager">
+      <action name="Execute">
+        <command>/usr/local/bin/msx-synaptic</command>
+      </action>
+    </item>
+    <item label="Network Connections">
+      <action name="Execute">
+        <command>/usr/local/bin/msx-network-connections</command>
+      </action>
+    </item>
+  </menu>
+</openbox_menu>

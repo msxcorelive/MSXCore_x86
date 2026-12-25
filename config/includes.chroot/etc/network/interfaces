@@ -1,0 +1,3 @@
+# Red gestionada por NetworkManager; solo loopback queda para ifupdown
+auto lo
+iface lo inet loopback

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Synaptic en el display del kiosco; msx tiene sudo sin contrasena.
+exec sudo -n env DISPLAY="${DISPLAY:-:0}" \
+    XAUTHORITY="${XAUTHORITY:-/home/msx/.Xauthority}" \
+    /usr/sbin/synaptic "$@"

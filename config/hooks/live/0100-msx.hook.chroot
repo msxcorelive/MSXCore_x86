@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive
 if ! id -u msx >/dev/null 2>&1; then
     useradd -m -s /bin/bash msx
 fi
-for g in audio video input plugdev netdev cdrom dialout; do
+for g in audio video input plugdev netdev cdrom dialout sudo; do
     getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" msx || true
 done
 mkdir -p /etc/sudoers.d
@@ -26,6 +26,7 @@ systemctl enable getty@tty2.service || true
 systemctl set-default multi-user.target || true
 systemctl disable bluetooth.service 2>/dev/null || true
 systemctl disable apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl enable NetworkManager.service || true
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
 
 # Alt+F4 desactivado: copia del rc.xml de openbox sin el atajo de cierre

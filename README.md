@@ -145,6 +145,33 @@ The tty1 kiosk is started by `msx-kiosk.service` (it conflicts with
 cmdline parameter disables the autologin live-config would create by default,
 so tty2 asks for user and password as usual.
 
+## System packages (apt)
+The image ships **apt** with the Debian mirrors configured and **Synaptic**
+(`synaptic`) as graphical package manager, plus **NetworkManager**
+(`network-manager`, `network-manager-gnome`, `wpasupplicant`, `rfkill`) to get
+the machine online. NetworkManager is enabled at boot and manages wired, Wi-Fi
+and other network adapters; only loopback is left to ifupdown.
+
+- **Console (recommended for apt):** `Ctrl+Alt+F2`, user `msx`, password
+  `msxcore`. Wired Ethernet connects automatically via DHCP. For Wi-Fi use
+  `sudo nmtui` (or `nmcli`), then update and install packages:
+
+      sudo apt update
+      sudo apt install <package>
+      sudo apt upgrade
+
+  The first `apt update` is needed because the image ships without APT indices
+  (`--apt-indices false`).
+- **Graphical tools:** press **F11** to leave openMSX fullscreen and right-click
+  the desktop; the Openbox menu includes *Synaptic Package Manager* and *Network
+  Connections*. Their launchers run with the `msx` user's passwordless `sudo`,
+  and PolicyKit (`lxpolkit`) is also started for other tools that need it.
+- **Persistence:** installed packages and APT changes are kept only when the
+  `msxpersistence` partition is present (see
+  [Persistence](#persistence-optional-on-the-usb-stick)); otherwise they last
+  only for the current session. To use persistence efficiently, prefer a USB 3
+  or higher device; without persistence any USB device works.
+
 ## Sound
 On boot the system mixer (ALSA) is set to **100 %** and unmuted: on old
 machines the initial level often leaves the sound almost inaudible and the
@@ -282,7 +309,8 @@ To add it manually after writing `msxcore-live-x86.img`:
 
 The label must be exactly `msxpersistence`; an old partition labelled
 `persistence` is no longer used (it can be renamed with
-`sudo e2label /dev/sdX4 msxpersistence`).
+`sudo e2label /dev/sdX4 msxpersistence`). This same partition keeps the packages
+installed with `apt`/Synaptic and the network configuration.
 
 > **USB speed:** to use persistence efficiently, prefer a high-speed USB
 > device (USB 3 or higher). Without persistence, any USB device can be used.

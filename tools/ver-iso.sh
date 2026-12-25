@@ -54,6 +54,75 @@ for re in '(usr/)?bin/ntfs-3g' '(usr/)?sbin/mount\.ntfs'; do
     fi
 done
 
+echo "===== APT, SYNAPTIC Y RED (NetworkManager) ====="
+for f in \
+    usr/bin/apt usr/bin/apt-get \
+    usr/sbin/synaptic usr/bin/synaptic-pkexec \
+    usr/share/applications/synaptic.desktop \
+    usr/bin/nmcli usr/bin/nmtui \
+    usr/bin/nm-applet usr/bin/nm-connection-editor \
+    usr/share/applications/nm-connection-editor.desktop \
+    usr/bin/lxpolkit \
+    usr/local/bin/msx-synaptic usr/local/bin/msx-network-connections \
+    home/msx/.config/openbox/menu.xml \
+    etc/network/interfaces; do
+    if grep -qE "squashfs-root/${f}( ->.*)?$" "$TMP/sq.txt"; then
+        echo "OK    $f"
+    else
+        echo "FALTA $f"
+        MISSING="$MISSING $f"
+    fi
+done
+unsquashfs -cat "$SQ_SRC" var/lib/dpkg/status > "$TMP/dpkg-status" 2>/dev/null || true
+for p in synaptic network-manager network-manager-gnome wpasupplicant rfkill pkexec polkitd lxpolkit; do
+    if grep -q "^Package: $p\$" "$TMP/dpkg-status"; then
+        echo "OK    paquete instalado: $p"
+    else
+        echo "FALTA paquete: $p"
+        MISSING="$MISSING paquete:$p"
+    fi
+done
+# NetworkManager arranca al inicio y apt usa los mirrors de Debian
+if grep -qE "squashfs-root/etc/systemd/system/multi-user.target.wants/NetworkManager.service( ->.*)?$" "$TMP/sq.txt"; then
+    echo "OK    NetworkManager.service habilitado"
+else
+    echo "FALTA NetworkManager.service habilitado"
+    MISSING="$MISSING networkmanager-enabled"
+fi
+if unsquashfs -cat "$SQ_SRC" etc/network/interfaces 2>/dev/null | grep -qF 'iface lo inet loopback' \
+   && ! unsquashfs -cat "$SQ_SRC" etc/network/interfaces 2>/dev/null | grep -qE '^iface (eth|wlan|en|wl)'; then
+    echo "OK    red gestionada por NetworkManager (interfaces solo loopback)"
+else
+    echo "FALTA: /etc/network/interfaces no deja la red a NetworkManager"
+    MISSING="$MISSING network-interfaces"
+fi
+if unsquashfs -cat "$SQ_SRC" etc/apt/sources.list 2>/dev/null | grep -q '^deb http'; then
+    echo "OK    /etc/apt/sources.list con mirrors Debian"
+else
+    echo "FALTA: /etc/apt/sources.list sin mirrors Debian"
+    MISSING="$MISSING apt-sources"
+fi
+if unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/menu.xml 2>/dev/null | grep -qF '/usr/local/bin/msx-synaptic' \
+   && unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/menu.xml 2>/dev/null | grep -qF '/usr/local/bin/msx-network-connections'; then
+    echo "OK    menu de Openbox con Synaptic y Network Connections"
+else
+    echo "FALTA: menu de Openbox sin Synaptic/Network Connections"
+    MISSING="$MISSING openbox-menu"
+fi
+if unsquashfs -cat "$SQ_SRC" usr/local/bin/msx-synaptic 2>/dev/null | grep -qF '/usr/sbin/synaptic' \
+   && unsquashfs -cat "$SQ_SRC" usr/local/bin/msx-network-connections 2>/dev/null | grep -qF '/usr/bin/nm-connection-editor'; then
+    echo "OK    lanzadores graficos de Synaptic y Network Connections"
+else
+    echo "FALTA: lanzadores graficos de Synaptic/Network Connections"
+    MISSING="$MISSING lanzadores-graficos"
+fi
+if unsquashfs -cat "$SQ_SRC" home/msx/.config/openbox/autostart 2>/dev/null | grep -qF 'lxpolkit'; then
+    echo "OK    agente PolicyKit (lxpolkit) en autostart de Openbox"
+else
+    echo "FALTA: lxpolkit no arranca con Openbox"
+    MISSING="$MISSING lxpolkit-autostart"
+fi
+
 echo "===== FIRMWARE LIBRE Y PERFILES DE MAQUINA ====="
 for f in \
     home/msx/.openMSX/share/machines/MSX1_MSXCore.xml \

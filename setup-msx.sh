@@ -55,6 +55,7 @@ EOF
 mkdir -p "$PROJ"/config/includes.chroot/etc/systemd/system/getty@tty1.service.d
 mkdir -p "$PROJ"/config/includes.chroot/etc/X11
 mkdir -p "$PROJ"/config/includes.chroot/etc/default
+mkdir -p "$PROJ"/config/includes.chroot/etc/network
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.config/openbox
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.local/bin
 mkdir -p "$PROJ"/config/hooks/live
@@ -78,6 +79,15 @@ ntfs-3g
 alsa-utils
 pciutils
 libusb-1.0-0
+# Red (NetworkManager) y gestor grafico de paquetes (apt/Synaptic)
+network-manager
+network-manager-gnome
+wpasupplicant
+rfkill
+pkexec
+polkitd
+lxpolkit
+synaptic
 xserver-xorg-core
 xserver-xorg-legacy
 xserver-xorg-input-libinput
@@ -219,6 +229,13 @@ cat > "$PROJ"/config/includes.chroot/etc/hosts <<'EOF'
 127.0.1.1 MSXCORE
 EOF
 
+# Red gestionada por NetworkManager; solo loopback queda para ifupdown
+cat > "$PROJ"/config/includes.chroot/etc/network/interfaces <<'EOF'
+# Red gestionada por NetworkManager; solo loopback queda para ifupdown
+auto lo
+iface lo inet loopback
+EOF
+
 cat > "$PROJ"/config/includes.chroot/etc/X11/Xwrapper.config <<'EOF'
 allowed_users=anybody
 needs_root_rights=yes
@@ -247,8 +264,52 @@ EOF
 cat > "$PROJ"/config/includes.chroot/home/msx/.config/openbox/autostart <<'EOF'
 xset s off -dpms
 unclutter -idle 1 -root &
+# Agente de autenticacion de PolicyKit para Synaptic y Network Connections
+if command -v lxpolkit >/dev/null 2>&1; then
+    lxpolkit &
+elif [ -x /usr/lib/lxpolkit/lxpolkit ]; then
+    /usr/lib/lxpolkit/lxpolkit &
+fi
 /home/msx/.local/bin/start-openmsx.sh &
 EOF
+
+# Menu contextual del escritorio (clic derecho): gestor de paquetes y red
+cat > "$PROJ"/config/includes.chroot/home/msx/.config/openbox/menu.xml <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="Openbox 3">
+    <item label="Synaptic Package Manager">
+      <action name="Execute">
+        <command>/usr/local/bin/msx-synaptic</command>
+      </action>
+    </item>
+    <item label="Network Connections">
+      <action name="Execute">
+        <command>/usr/local/bin/msx-network-connections</command>
+      </action>
+    </item>
+  </menu>
+</openbox_menu>
+EOF
+
+# Lanzadores graficos para el kiosco (sin panel): usan sudo sin contrasena y
+# fijan el display/Xauthority de la sesion de openbox.
+cat > "$PROJ"/config/includes.chroot/usr/local/bin/msx-synaptic <<'EOF'
+#!/bin/sh
+# Synaptic en el display del kiosco; msx tiene sudo sin contrasena.
+exec sudo -n env DISPLAY="${DISPLAY:-:0}" \
+    XAUTHORITY="${XAUTHORITY:-/home/msx/.Xauthority}" \
+    /usr/sbin/synaptic "$@"
+EOF
+cat > "$PROJ"/config/includes.chroot/usr/local/bin/msx-network-connections <<'EOF'
+#!/bin/sh
+# Network Connections en el display del kiosco; msx tiene sudo sin contrasena.
+exec sudo -n env DISPLAY="${DISPLAY:-:0}" \
+    XAUTHORITY="${XAUTHORITY:-/home/msx/.Xauthority}" \
+    /usr/bin/nm-connection-editor "$@"
+EOF
+chmod +x "$PROJ"/config/includes.chroot/usr/local/bin/msx-synaptic \
+         "$PROJ"/config/includes.chroot/usr/local/bin/msx-network-connections
 
 cat > "$PROJ"/config/includes.chroot/usr/local/bin/msx-volume-100.sh <<'EOF'
 #!/bin/bash
@@ -696,7 +757,7 @@ export DEBIAN_FRONTEND=noninteractive
 if ! id -u msx >/dev/null 2>&1; then
     useradd -m -s /bin/bash msx
 fi
-for g in audio video input plugdev netdev cdrom dialout; do
+for g in audio video input plugdev netdev cdrom dialout sudo; do
     getent group "$g" >/dev/null 2>&1 && usermod -aG "$g" msx || true
 done
 mkdir -p /etc/sudoers.d
@@ -716,6 +777,7 @@ systemctl enable getty@tty2.service || true
 systemctl set-default multi-user.target || true
 systemctl disable bluetooth.service 2>/dev/null || true
 systemctl disable apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
+systemctl enable NetworkManager.service || true
 systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target 2>/dev/null || true
 
 # Alt+F4 desactivado: copia del rc.xml de openbox sin el atajo de cierre

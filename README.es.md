@@ -149,6 +149,35 @@ El kiosco de tty1 lo lanza `msx-kiosk.service` (entra en conflicto con
 `noautologin` del cmdline desactiva el autologin que live-config crearia por
 defecto, de modo que tty2 pide usuario y contrasena con normalidad.
 
+## Paquetes del sistema (apt)
+La imagen incluye **apt** con los mirrors de Debian configurados y **Synaptic**
+(`synaptic`) como gestor grafico de paquetes, ademas de **NetworkManager**
+(`network-manager`, `network-manager-gnome`, `wpasupplicant`, `rfkill`) para
+conectar el equipo. NetworkManager se inicia al arrancar y gestiona las tarjetas
+cableadas, Wi-Fi y de otro tipo; a ifupdown solo le queda loopback.
+
+- **Consola (recomendado para apt):** `Ctrl+Alt+F2`, usuario `msx`, contrasena
+  `msxcore`. La red cableada se conecta automaticamente por DHCP. Para Wi-Fi usa
+  `sudo nmtui` (o `nmcli`) y despues actualiza e instala paquetes:
+
+      sudo apt update
+      sudo apt install <paquete>
+      sudo apt upgrade
+
+  El primer `apt update` es necesario porque la imagen se genera sin indices de
+  APT (`--apt-indices false`).
+- **Herramientas graficas:** pulsa **F11** para salir de pantalla completa en
+  openMSX y haz clic derecho en el escritorio; el menu de Openbox incluye
+  *Synaptic Package Manager* y *Network Connections*. Sus lanzadores usan `sudo`
+  sin contrasena para el usuario `msx`, y tambien se inicia PolicyKit
+  (`lxpolkit`) para otras herramientas que lo necesiten.
+- **Persistencia:** los paquetes instalados y los cambios de APT solo se
+  conservan si existe la particion `msxpersistence` (ver
+  [Persistencia](#persistencia-opcional-en-el-usb)); si no, duran solo la sesion
+  actual. Para usar la persistencia de forma eficiente se recomienda
+  preferentemente un dispositivo USB 3 o superior; sin persistencia se puede
+  usar cualquier dispositivo USB.
+
 ## Sonido
 Al arrancar, el mezclador del sistema (ALSA) se pone al **100 %** y sin
 silencio: en equipos antiguos el nivel inicial deja el sonido casi inaudible y
@@ -289,7 +318,8 @@ Para anadirla a mano despues de grabar `msxcore-live-x86.img`:
 
 La etiqueta debe ser exactamente `msxpersistence`; una particion antigua
 etiquetada `persistence` ya no se usa (puede renombrarse con
-`sudo e2label /dev/sdX4 msxpersistence`).
+`sudo e2label /dev/sdX4 msxpersistence`). Esta misma particion conserva los
+paquetes instalados con `apt`/Synaptic y la configuracion de red.
 
 > **Velocidad del USB:** para usar la persistencia de forma eficiente se
 > recomienda preferentemente un dispositivo de alta velocidad (USB 3 o
