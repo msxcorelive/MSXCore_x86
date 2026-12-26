@@ -7,9 +7,6 @@ straight into openMSX in fullscreen, aimed at x86 PCs with a 32-bit processor:
 from Socket 478 (Pentium 4 / early Celeron) up to the last 32-bit machines.
 It boots on legacy BIOS and on 32-bit UEFI (IA32).
 
-For 64-bit PCs from 2012 onwards use the amd64 edition:
-[msxcorelive/MSXCore](https://github.com/msxcorelive/MSXCore).
-
 Debian 12 is the last Debian release with full i386 support. It ships
 openMSX **19.1** (compiled from the official source tarball inside the image
 build; Debian 12 only packages openMSX 18.0) because it is the last upstream
@@ -22,6 +19,22 @@ MSXCore Live.
 - Host (hostname): **MSXCORE**
 - User: **msx** / Password: **msxcore**
 - Machine profiles: **MSX1_MSXCore** (zerobas, default) and **MSX2_MSXCore** (C-BIOS)
+
+## Other MSXCore variants
+
+MSXCore has three variants depending on the architecture and the type of computer:
+
+- **MSXCore Modern** ([msxcorelive/MSXCore_Modern](https://github.com/msxcorelive/MSXCore_Modern)):
+  live system with the LXDE desktop, **openMSX 22.0**, an integrated Calamares
+  installer for internal disks, Samba sharing and a web manager. Aimed at modern
+  64-bit PCs (OpenGL 2; openMSX 22 falls back to software GL when GLX is not
+  functional). It keeps `MSXMEDIA`, `SYSBIOS`, the F8 menus and automount of local
+  disks under `MSXMEDIA/LOCALDISK`.
+- **MSXCore amd64** ([msxcorelive/MSXCore](https://github.com/msxcorelive/MSXCore)):
+  minimalist 64-bit kiosk based on Debian 13 with **openMSX 19.1**, aimed at
+  64-bit PCs from 2012 onwards and compatible with computers without OpenGL 2
+  (Mesa llvmpipe). Includes a text-mode boot-menu installer for USB sticks or
+  internal disks, and boots on legacy BIOS and x64 UEFI.
 
 ## Minimum hardware requirements (32-bit edition)
 - **CPU**: 32-bit x86 (i686) with PAE support; practical floor is Socket 478
@@ -84,6 +97,44 @@ job summary on the Actions tab:
 space even though its logical size adds the MSXMEDIA partition. `cache/` holds
 the packages and indexes needed to rebuild: it is **not** versioned or
 downloaded, the first build recreates it.
+
+## Integrated installer in the boot menu (GRUB/syslinux)
+
+The ISO (`msxcore-live-x86.iso`) includes a text-mode installer built into the
+boot menu to prepare a USB stick or an internal disk without depending on Windows
+or Linux. It is not a Debian installer: it copies the MSXCore live image (ISO/EFI
+area) to the target and creates the data and persistence partitions.
+
+### How to start it
+1. Boot the ISO (`msxcore-live-x86.iso`) from CD/DVD or from a USB stick.
+2. In the GRUB (UEFI) or syslinux (BIOS) menu choose the
+   *Install MSXCore x86 to USB or internal disk (erases target)* entry or press
+   `i`.
+3. The wizard runs in text mode on tty1 and first asks for the language:
+   `1` English (default) or `2` Espanol. All prompts and confirmations use the
+   selected language.
+
+### What it does
+- Detects the whole disk of the boot medium and copies the full ISO area with `dd`
+  to another USB stick or to an internal disk.
+- Creates the FAT32 `MSXMEDIA` partition (data) and, when chosen, the ext2
+  `msxpersistence` partition (persistence).
+- The medium it booted from can never be selected as target.
+
+### Target and partitions
+- **Extra USB stick:** persistence is optional. `MSXMEDIA` uses 60% of the space
+  by default (or the size entered) and room is kept for persistence when enabled.
+- **Internal disk:** shows an explicit warning that all of its content will be
+  erased; you must type `ERASE ALL` (or `BORRAR TODO` in Spanish) and then
+  `YES`/`SI`. The `msxpersistence` partition (ext2, 35% of usable space) is created
+  by default. Both persistence and `MSXMEDIA` (FAT32, 60% by default) can be
+  customised, and at least 1024 MiB are always reserved for `MSXMEDIA`.
+- **Sizes:** `700M`, `1G`, `2.5G`, `10G`, etc. are accepted (`1G` = `1024M`).
+
+> **WARNING — destructive:** writing to a drive erases its partition table and all
+> of its current content. Preparing an internal drive is equivalent to destroying
+> its current content; back up first and use it only when the whole disk is
+> expendable.
 
 ## Boot
 - Boots on legacy BIOS (syslinux) and on 32-bit UEFI IA32 (GRUB); Secure Boot
@@ -296,21 +347,9 @@ the [MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/
 > internal drive only when the whole disk is expendable (for example, a dedicated
 > MSXCore machine).
 
-**Built-in installer in the boot menu (GRUB and syslinux).**
-When booting the ISO, the *Install MSXCore x86 to USB or internal disk (erases
-target)* entry (hotkey `i`) starts a text-mode wizard on tty1. At startup it asks
-for the language: `1` English (default) or `2` Espanol; all prompts and
-confirmations use the selected language. It writes the ISO area with `dd` to
-another USB stick or an internal disk and creates the partitions:
-- Internal disk: explicit warning that all its content will be erased (type
-  `ERASE ALL` in English or `BORRAR TODO` in Spanish, then `YES`/`SI`); the
-  `msxpersistence` partition (ext2, 35% of usable space) is created by default.
-  Both persistence and `MSXMEDIA` (FAT32, 60% by default) can be customised; at
-  least 1024 MiB are always kept for `MSXMEDIA`.
-- Extra USB stick: persistence is optional; `MSXMEDIA` uses 60% by default (or the size
-  entered) and room is kept for persistence when enabled.
-Sizes accept `700M`, `1G`, `2.5G`, `10G`, etc. (1G = 1024M). The boot medium itself can
-never be selected as target.
+The ISO itself also includes an integrated installer in the boot menu for USB
+sticks and internal disks (text mode, bilingual and without external tools); see
+[Integrated installer in the boot menu](#integrated-installer-in-the-boot-menu-grubsyslinux).
 
 Manual alternative (overwrites the whole content of the stick):
 
