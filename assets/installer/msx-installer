@@ -1,0 +1,670 @@
+#!/bin/bash
+# MSXCore: text-mode installer wizard from the boot menu (GRUB / syslinux).
+# Bilingual: English (default) / Spanish, selected at startup.
+#
+# Writes the hybrid ISO area from the boot medium to another USB drive or an
+# internal disk using dd, then creates the FAT32 MSXMEDIA partition (with the
+# SYSBIOS tree) and, optionally, an ext2 msxpersistence partition with
+# persistence.conf.
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export LANG=C
+
+SKELETON=/usr/share/msxcore/msxmedia
+SERVICE_MODE="${MSX_INSTALLER_SERVICE:-0}"
+MOUNT_MEDIA=/run/msx-installer-msxmedia
+MOUNT_PERSIST=/run/msx-installer-persist
+
+LANG_ID="${MSX_INSTALLER_LANG:-en}"
+TARGET=""
+INPUT_DEV=""
+BOOT_DISK=""
+ISO_BYTES=0
+ISO_SECTORS=0
+MSX_START_SECTOR=0
+DISK_SECTORS=0
+AVAIL_MIB=0
+KIND=""
+CREATE_PERSIST=0
+PERSIST_MIB=0
+MSX_MIB=0
+MIN_MSX=128
+MAX_MIB=0
+
+say() { printf '%s\n' "$*"; }
+hr() { printf '%s\n' "------------------------------------------------------------------------"; }
+
+# L "English text" "Texto en espanol"
+L() {
+    if [ "${LANG_ID:-en}" = "es" ]; then
+        printf '%s' "$2"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+choose_language() {
+    clear 2>/dev/null || true
+    hr
+    say " MSXCore Installer / Instalador MSXCore"
+    hr
+    say " Select language / Seleccione idioma:"
+    say "   1) English (default)"
+    say "   2) Espanol"
+    say ""
+    local sel
+    while true; do
+        read -r -p " Language / Idioma [1]: " sel || sel=""
+        sel=$(trim "$sel" | tr '[:upper:]' '[:lower:]')
+        case "$sel" in
+            ""|1|e|en|english|ingles) LANG_ID="en"; break ;;
+            2|s|es|spanish|espanol) LANG_ID="es"; break ;;
+            *) say " Invalid option / Opcion no valida." ;;
+        esac
+    done
+}
+
+finish_wait() {
+    local msg="${1:-}"
+    if [ "$SERVICE_MODE" = "1" ]; then
+        say ""
+        [ -n "$msg" ] && say "$msg"
+        read -r -p "$(L "Press Enter to power off the computer..." "Presione Enter para apagar el equipo...")" _ 2>/dev/null || true
+        sync
+        systemctl poweroff --no-block >/dev/null 2>&1 || poweroff -f >/dev/null 2>&1 || true
+    fi
+}
+
+die() {
+    say ""
+    say "ERROR: $*"
+    finish_wait "$(L "Installation was not completed." "La instalacion no se realizo.")"
+    exit 1
+}
+
+cancel() {
+    say ""
+    say "$(L "Installation cancelled. No disk was modified." "Instalacion cancelada. No se ha modificado ningun disco.")"
+    finish_wait ""
+    exit 0
+}
+
+trim() {
+    local s="$1"
+    s="${s#"${s%%[![:space:]]*}"}"
+    s="${s%"${s##*[![:space:]]}"}"
+    printf '%s' "$s"
+}
+
+parse_size_mib() {
+    python3 - "$1" <<'PY'
+import re, sys
+s = sys.argv[1].strip().replace(",", ".")
+m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*(k|m|g|t)?(?:i?b)?", s, re.I)
+if not m:
+    raise SystemExit(1)
+val = float(m.group(1))
+unit = (m.group(2) or "m").lower()
+mult = {"k": 1.0 / 1024.0, "m": 1.0, "g": 1024.0, "t": 1024.0 * 1024.0}[unit]
+mib = int(val * mult + 0.5)
+if mib <= 0:
+    raise SystemExit(1)
+print(mib)
+PY
+}
+
+format_mib() {
+    local m="$1"
+    if [ "$m" -ge 1024 ]; then
+        awk -v m="$m" 'BEGIN { printf "%.2f GiB (%d MiB)", m/1024.0, m }'
+    else
+        printf '%d MiB' "$m"
+    fi
+}
+
+part_dev() {
+    local disk="$1" n="$2"
+    case "$disk" in
+        *[0-9]) printf '%sp%s\n' "$disk" "$n" ;;
+        *)      printf '%s%s\n' "$disk" "$n" ;;
+    esac
+}
+
+disk_is_usb() {
+    local disk="$1" tran base rem
+    tran=$(lsblk -dno TRAN "$disk" 2>/dev/null | tr -d ' ')
+    base=$(basename "$disk")
+    rem=$(cat "/sys/block/$base/removable" 2>/dev/null || echo 0)
+    [ "$tran" = "usb" ] || [ "$rem" = "1" ]
+}
+
+detect_boot_medium() {
+    local m src pk
+    for m in /run/live/medium /lib/live/mount/medium; do
+        if mountpoint -q "$m" 2>/dev/null; then
+            src=$(findmnt -n -o SOURCE -M "$m" 2>/dev/null || true)
+            if [ -n "$src" ]; then
+                MEDIUM_DEV="$src"
+                break
+            fi
+        fi
+    done
+    if [ -z "${MEDIUM_DEV:-}" ]; then
+        MEDIUM_DEV=$(findmnt -rn -o SOURCE -t iso9660 2>/dev/null | head -n1 || true)
+    fi
+    [ -n "${MEDIUM_DEV:-}" ] || die "$(L "could not detect the boot medium (live-boot)" "no se pudo detectar el medio de arranque (live-boot)")"
+    MEDIUM_DEV="${MEDIUM_DEV%%\[*}"
+    [ -b "$MEDIUM_DEV" ] || die "$(L "the boot medium is not a block device: $MEDIUM_DEV" "el medio de arranque no es un dispositivo de bloque: $MEDIUM_DEV")"
+    MEDIUM_DEV=$(readlink -f "$MEDIUM_DEV")
+    BOOT_DISK="$MEDIUM_DEV"
+    pk=$(lsblk -no PKNAME "$MEDIUM_DEV" 2>/dev/null | head -n1 | tr -d ' ')
+    if [ -n "$pk" ]; then
+        BOOT_DISK="/dev/$pk"
+    fi
+    BOOT_DISK=$(readlink -f "$BOOT_DISK")
+    # The hybrid ISO is usually booted as partition 1 (iso9660 starting at
+    # sector 64). The full payload (MBR + ISO area) is on the whole disk.
+    INPUT_DEV="$BOOT_DISK"
+}
+
+detect_iso_size() {
+    local bytes
+    bytes=$(python3 - "$INPUT_DEV" <<'PY' 2>/dev/null
+import sys
+p = sys.argv[1]
+try:
+    with open(p, "rb") as f:
+        f.seek(16 * 2048)
+        pvd = f.read(2048)
+    if pvd[1:6] != b"CD001":
+        raise SystemExit(1)
+    n = int.from_bytes(pvd[80:84], "little")
+    if n <= 0:
+        raise SystemExit(1)
+    print(n * 2048)
+except SystemExit:
+    raise
+except Exception:
+    raise SystemExit(1)
+PY
+) || true
+    if [ -z "${bytes:-}" ]; then
+        bytes=$(isosize -x "$INPUT_DEV" 2>/dev/null | awk -F'[, ]+' '{ if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/) print $1*$2 }' | head -n1 || true)
+    fi
+    if [ -z "${bytes:-}" ]; then
+        bytes=$(blockdev --getsize64 "$INPUT_DEV" 2>/dev/null || echo 0)
+    fi
+    case "$bytes" in ''|*[!0-9]*) bytes=0 ;; esac
+    [ "$bytes" -gt 0 ] || die "$(L "could not read the ISO size from the boot medium" "no se pudo leer el tamano de la ISO del medio de arranque")"
+    ISO_BYTES=$(( (bytes + 511) / 512 * 512 ))
+    ISO_SECTORS=$(( ISO_BYTES / 512 ))
+    MSX_START_SECTOR=$(( (ISO_SECTORS + 2047) / 2048 * 2048 ))
+}
+
+unmount_target() {
+    local disk="$1" name mp fstype
+    while read -r name mp; do
+        [ -n "$name" ] || continue
+        if [ -n "$mp" ]; then
+            say "$(L "Unmounting $name ($mp)..." "Desmontando $name ($mp)...")"
+            umount "$mp" 2>/dev/null || umount -l "$mp" 2>/dev/null || {
+                say "$(L "ERROR: could not unmount $mp" "ERROR: no se pudo desmontar $mp")"
+                return 1
+            }
+        fi
+    done < <(lsblk -nrp -o NAME,MOUNTPOINT "$disk" 2>/dev/null)
+    while read -r name fstype; do
+        if [ "$fstype" = "swap" ]; then
+            swapoff "$name" 2>/dev/null || true
+        fi
+    done < <(lsblk -nrp -o NAME,FSTYPE "$disk" 2>/dev/null)
+    if lsblk -nrp -o MOUNTPOINT "$disk" 2>/dev/null | grep -q '[^[:space:]]'; then
+        return 1
+    fi
+    return 0
+}
+
+show_disk_summary() {
+    local d="$1"
+    lsblk -o NAME,SIZE,TYPE,TRAN,FSTYPE,LABEL,MOUNTPOINT,MODEL "$d" 2>/dev/null || true
+}
+
+print_header() {
+    clear 2>/dev/null || true
+    hr
+    say "$(L " MSXCore - Installer for an extra USB drive or internal disk" " MSXCore - Instalador para USB extra o disco interno")"
+    hr
+    say "$(L "This wizard writes MSXCore with dd to a target disk and creates the" "Este asistente escribe MSXCore con dd en un disco destino y crea las")"
+    say "$(L "MSXMEDIA (FAT32) and msxpersistence (ext2, optional) partitions." "particiones MSXMEDIA (FAT32) y msxpersistence (ext2, opcional).")"
+    say "$(L "The current boot medium ($INPUT_DEV) can never be selected." "El medio de arranque actual ($INPUT_DEV) nunca se puede elegir.")"
+    say ""
+}
+
+kind_label() {
+    if [ "$1" = "INTERNO" ]; then
+        L "INTERNAL" "INTERNO"
+    else
+        L "USB" "USB"
+    fi
+}
+
+main() {
+    choose_language
+
+    [ "$(id -u)" -eq 0 ] || die "$(L "this installer must be run as root" "este instalador debe ejecutarse como root")"
+    [ -d "$SKELETON" ] || die "$(L "missing MSXMEDIA skeleton at $SKELETON" "falta el esqueleto de MSXMEDIA en $SKELETON")"
+    command -v dd >/dev/null 2>&1 || die "$(L "missing dd" "falta dd")"
+    command -v mkfs.vfat >/dev/null 2>&1 || die "$(L "missing mkfs.vfat (dosfstools)" "falta mkfs.vfat (dosfstools)")"
+    command -v mkfs.ext2 >/dev/null 2>&1 || die "$(L "missing mkfs.ext2 (e2fsprogs)" "falta mkfs.ext2 (e2fsprogs)")"
+    command -v lsblk >/dev/null 2>&1 || die "$(L "missing lsblk" "falta lsblk")"
+    command -v python3 >/dev/null 2>&1 || die "$(L "missing python3" "falta python3")"
+
+    detect_boot_medium
+    detect_iso_size
+
+    print_header
+
+    local disks=()
+    local kinds=()
+    local models=()
+    local sizes=()
+    local d type base kind model size cap_bytes cap_sectors
+    while IFS= read -r d; do
+        [ -n "$d" ] || continue
+        type=$(lsblk -dno TYPE "$d" 2>/dev/null | tr -d ' ')
+        [ "$type" = "disk" ] || continue
+        case "$d" in
+            /dev/loop*|/dev/zram*|/dev/ram*|/dev/sr*|/dev/fd*) continue ;;
+        esac
+        d=$(readlink -f "$d")
+        [ "$d" = "$BOOT_DISK" ] && continue
+        cap_bytes=$(blockdev --getsize64 "$d" 2>/dev/null || echo 0)
+        case "$cap_bytes" in ''|*[!0-9]*) continue ;; esac
+        cap_sectors=$((cap_bytes / 512))
+        # Skip devices too small for ISO + 128 MiB of MSXMEDIA
+        if [ "$cap_sectors" -le $((MSX_START_SECTOR + 128 * 2048)) ]; then
+            continue
+        fi
+        if disk_is_usb "$d"; then kind="USB"; else kind="INTERNO"; fi
+        model=$(lsblk -dno MODEL "$d" 2>/dev/null | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+        [ -n "$model" ] || model="$(L "(no model)" "(sin modelo)")"
+        size=$(lsblk -dno SIZE "$d" 2>/dev/null | tr -d ' ')
+        disks+=("$d"); kinds+=("$kind"); models+=("$model"); sizes+=("$size")
+    done < <(lsblk -dpno NAME 2>/dev/null | sort)
+
+    local n=${#disks[@]}
+    if [ "$n" -eq 0 ]; then
+        say "$(L "No available target disk was found." "No se encontro ningun disco destino disponible.")"
+        say "$(L "Connect an extra USB drive or check the internal disks." "Conecte una memoria USB extra o revise los discos internos.")"
+        finish_wait ""
+        exit 0
+    fi
+
+    say "$(L "Boot medium: $INPUT_DEV  (ISO: $(format_mib $((ISO_BYTES / 1048576))))" "Medio de arranque: $INPUT_DEV  (ISO: $(format_mib $((ISO_BYTES / 1048576))))")"
+    say "$(L "Available target disks:" "Discos destino disponibles:")"
+    say ""
+    local i
+    for ((i = 0; i < n; i++)); do
+        printf '  %2d) %-10s %-12s %-8s %s\n' "$((i + 1))" "${disks[$i]}" "$(kind_label "${kinds[$i]}")" "${sizes[$i]}" "${models[$i]}"
+    done
+    say "$(L "   0) Exit" "   0) Salir")"
+    say ""
+    say "$(L "USB = external flash drive/disk. INTERNAL = PC hard disk/SSD/NVMe." "USB = memoria/unidad externa. INTERNO = disco duro/SSD/NVMe de la PC.")"
+    say ""
+
+    local choice
+    while true; do
+        read -r -p "$(L "Select the target disk [1-$n] (0 = exit): " "Seleccione el disco destino [1-$n] (0 = salir): ")" choice || exit 0
+        choice=$(trim "$choice")
+        case "$choice" in
+            0|q|Q) cancel ;;
+            ''|*[!0-9]*) say "$(L "Invalid option." "Opcion no valida.")"; continue ;;
+        esac
+        if [ "$choice" -ge 1 ] && [ "$choice" -le "$n" ]; then
+            break
+        fi
+        say "$(L "Invalid option." "Opcion no valida.")"
+    done
+
+    local idx=$((choice - 1))
+    TARGET="${disks[$idx]}"
+    KIND="${kinds[$idx]}"
+    local model="${models[$idx]}"
+
+    local disk_bytes
+    disk_bytes=$(blockdev --getsize64 "$TARGET" 2>/dev/null || echo 0)
+    [ "$disk_bytes" -gt 0 ] || die "$(L "could not read the size of $TARGET" "no se pudo leer el tamano de $TARGET")"
+    DISK_SECTORS=$((disk_bytes / 512))
+    if [ "$DISK_SECTORS" -le "$MSX_START_SECTOR" ]; then
+        die "$(L "disk $TARGET is too small for the ISO ($(format_mib $((ISO_BYTES / 1048576))))" "el disco $TARGET es demasiado pequeno para la ISO ($(format_mib $((ISO_BYTES / 1048576))))")"
+    fi
+    local avail_sectors=$((DISK_SECTORS - MSX_START_SECTOR))
+    local max_sector_end=$((4294967295 - MSX_START_SECTOR))
+    if [ "$avail_sectors" -gt "$max_sector_end" ]; then
+        avail_sectors=$max_sector_end
+    fi
+    AVAIL_MIB=$((avail_sectors / 2048))
+    [ "$AVAIL_MIB" -gt 0 ] || die "$(L "no usable space remains on $TARGET after the ISO area" "no queda espacio util en $TARGET tras la zona ISO")"
+
+    if [ "$KIND" = "INTERNO" ]; then
+        MIN_MSX=1024
+    else
+        MIN_MSX=128
+    fi
+
+    say ""
+    say "$(L "Selected target: $TARGET" "Destino seleccionado: $TARGET")"
+    show_disk_summary "$TARGET"
+    say ""
+    say "$(L "Usable space after the ISO area: $(format_mib "$AVAIL_MIB")" "Espacio util tras la zona ISO: $(format_mib "$AVAIL_MIB")")"
+    say ""
+
+    local ans
+    if [ "$KIND" = "INTERNO" ]; then
+        say "$(L "On an INTERNAL disk persistence is created by default (35% of the" "En un DISCO INTERNO la persistencia se crea por defecto (35% del")"
+        say "$(L "usable space). You can change or disable it below." "espacio util). Puede cambiarla o desactivarla a continuacion.")"
+        read -r -p "$(L "Create the msxpersistence partition? [Y/n]: " "Crear particion de persistencia msxpersistence? [S/n]: ")" ans || cancel
+        ans=$(trim "${ans:-S}")
+        ans=$(printf '%s' "$ans" | tr '[:upper:]' '[:lower:]')
+        case "$ans" in
+            n|no) CREATE_PERSIST=0 ;;
+            *) CREATE_PERSIST=1 ;;
+        esac
+    else
+        say "$(L "On a USB drive persistence is OPTIONAL." "En una unidad USB la persistencia es OPCIONAL.")"
+        say "$(L "For efficient use a USB 3 or higher device is recommended;" "Para usarla de forma eficiente se recomienda USB 3 o superior;")"
+        say "$(L "without persistence any USB device works." "sin persistencia funciona cualquier USB.")"
+        read -r -p "$(L "Create the msxpersistence partition? [y/N]: " "Crear particion de persistencia msxpersistence? [s/N]: ")" ans || cancel
+        ans=$(trim "${ans:-N}")
+        ans=$(printf '%s' "$ans" | tr '[:upper:]' '[:lower:]')
+        case "$ans" in
+            y|yes|s|si) CREATE_PERSIST=1 ;;
+            *) CREATE_PERSIST=0 ;;
+        esac
+    fi
+
+    local max_persist=$((AVAIL_MIB - MIN_MSX))
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        if [ "$max_persist" -lt 64 ]; then
+            if [ "$KIND" = "INTERNO" ]; then
+                die "$(L "not enough space: at least $(format_mib $((MIN_MSX + 64))) is needed after the ISO to keep 1G for MSXMEDIA and 64M for persistence" "espacio insuficiente: se necesita al menos $(format_mib $((MIN_MSX + 64))) tras la ISO para proteger 1G de MSXMEDIA y 64M de persistencia")"
+            fi
+            say "$(L "WARNING: not enough space for persistence (minimum 64 MiB); it will be skipped." "AVISO: no hay espacio suficiente para persistencia (minimo 64 MiB); se omitira.")"
+            CREATE_PERSIST=0
+        fi
+    fi
+
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        local default_persist=$((AVAIL_MIB * 35 / 100))
+        if [ "$default_persist" -gt "$max_persist" ]; then
+            default_persist=$max_persist
+        fi
+        [ "$default_persist" -ge 64 ] || default_persist=64
+        say ""
+        say "$(L "Default persistence: 35% of usable space = $(format_mib "$default_persist")." "Persistencia por defecto: 35% del espacio util = $(format_mib "$default_persist").")"
+        if [ "$KIND" = "INTERNO" ]; then
+            say "$(L "At least 1024 MiB are always kept for MSXMEDIA." "Se protegen siempre al menos 1024 MiB para MSXMEDIA.")"
+        fi
+        local entry mib
+        while true; do
+            read -r -p "$(L "Persistence size [Enter = ${default_persist}M] (min 64M, max ${max_persist}M; e.g. 700M, 1G, 2.5G, 10G): " "Tamano de persistencia [Enter = ${default_persist}M] (min 64M, max ${max_persist}M; ej. 700M, 1G, 2.5G, 10G): ")" entry || cancel
+            entry=$(trim "$entry")
+            if [ -z "$entry" ]; then
+                PERSIST_MIB=$default_persist
+                break
+            fi
+            if ! mib=$(parse_size_mib "$entry"); then
+                say "$(L "Invalid size. Use for example 700M, 1G, 2.5G or 10G." "Tamano no valido. Use por ejemplo 700M, 1G, 2.5G o 10G.")"
+                continue
+            fi
+            if [ "$mib" -lt 64 ]; then
+                say "$(L "Persistence must be at least 64M." "La persistencia debe ser de al menos 64M.")"
+                continue
+            fi
+            if [ "$mib" -gt "$max_persist" ]; then
+                say "$(L "Too big: the maximum is ${max_persist}M to keep at least $(format_mib "$MIN_MSX") for MSXMEDIA." "Demasiado grande: el maximo es ${max_persist}M para dejar al menos $(format_mib "$MIN_MSX") a MSXMEDIA.")"
+                continue
+            fi
+            PERSIST_MIB=$mib
+            break
+        done
+    else
+        PERSIST_MIB=0
+    fi
+
+    local max_msx=$((AVAIL_MIB - PERSIST_MIB))
+    if [ "$max_msx" -lt "$MIN_MSX" ]; then
+        die "$(L "not enough space: MSXMEDIA needs at least $(format_mib "$MIN_MSX")" "espacio insuficiente: MSXMEDIA necesita al menos $(format_mib "$MIN_MSX")")"
+    fi
+    local default_msx=$((AVAIL_MIB * 60 / 100))
+    [ "$default_msx" -ge "$MIN_MSX" ] || default_msx=$MIN_MSX
+    [ "$default_msx" -le "$max_msx" ] || default_msx=$max_msx
+
+    say ""
+    say "$(L "Default MSXMEDIA: 60% of usable space = $(format_mib "$default_msx")." "MSXMEDIA por defecto: 60% del espacio util = $(format_mib "$default_msx").")"
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        say "$(L "The selected persistence partition (${PERSIST_MIB}M) is reserved." "Se reserva la particion de persistencia elegida (${PERSIST_MIB}M).")"
+    fi
+    local entry2 mib2
+    while true; do
+        read -r -p "$(L "MSXMEDIA size [Enter = ${default_msx}M] (min ${MIN_MSX}M, max ${max_msx}M; e.g. 700M, 1G, 2.5G, 10G): " "Tamano de MSXMEDIA [Enter = ${default_msx}M] (min ${MIN_MSX}M, max ${max_msx}M; ej. 700M, 1G, 2.5G, 10G): ")" entry2 || cancel
+        entry2=$(trim "$entry2")
+        if [ -z "$entry2" ]; then
+            MSX_MIB=$default_msx
+            break
+        fi
+        if ! mib2=$(parse_size_mib "$entry2"); then
+            say "$(L "Invalid size. Use for example 700M, 1G, 2.5G or 10G." "Tamano no valido. Use por ejemplo 700M, 1G, 2.5G o 10G.")"
+            continue
+        fi
+        if [ "$mib2" -lt "$MIN_MSX" ]; then
+            say "$(L "MSXMEDIA must be at least $(format_mib "$MIN_MSX")." "MSXMEDIA debe tener al menos $(format_mib "$MIN_MSX").")"
+            continue
+        fi
+        if [ "$mib2" -gt "$max_msx" ]; then
+            if [ "$CREATE_PERSIST" = "1" ]; then
+                say "$(L "Too big: the maximum is ${max_msx}M (must leave the ${PERSIST_MIB}M persistence partition)." "Demasiado grande: el maximo es ${max_msx}M (debe respetar la persistencia de ${PERSIST_MIB}M).")"
+            else
+                say "$(L "Too big: the maximum is ${max_msx}M." "Demasiado grande: el maximo es ${max_msx}M.")"
+            fi
+            continue
+        fi
+        MSX_MIB=$mib2
+        break
+    done
+
+    local unused_mib=$((AVAIL_MIB - PERSIST_MIB - MSX_MIB))
+    local msx_start=$MSX_START_SECTOR
+    local msx_sectors=$((MSX_MIB * 2048))
+    local persist_start=$((MSX_START_SECTOR + msx_sectors))
+    local persist_sectors=$((PERSIST_MIB * 2048))
+
+    say ""
+    hr
+    say "$(L " INSTALLATION SUMMARY" " RESUMEN DE LA INSTALACION")"
+    hr
+    say "$(L " Target        : $TARGET" " Destino       : $TARGET")"
+    say "$(L " Type          : $(kind_label "$KIND")" " Tipo          : $(kind_label "$KIND")")"
+    say "$(L " Model/size    : $model / $(lsblk -dno SIZE "$TARGET" 2>/dev/null | tr -d ' ')" " Modelo/tam.   : $model / $(lsblk -dno SIZE "$TARGET" 2>/dev/null | tr -d ' ')")"
+    say "$(L " Image         : $INPUT_DEV (ISO $(format_mib $((ISO_BYTES / 1048576))))" " Imagen        : $INPUT_DEV (ISO $(format_mib $((ISO_BYTES / 1048576))))")"
+    say "$(L " MSXMEDIA      : $(format_mib "$MSX_MIB")  FAT32, label MSXMEDIA" " MSXMEDIA      : $(format_mib "$MSX_MIB")  FAT32, etiqueta MSXMEDIA")"
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        say "$(L " Persistence   : $(format_mib "$PERSIST_MIB")  ext2, label msxpersistence" " Persistencia  : $(format_mib "$PERSIST_MIB")  ext2, etiqueta msxpersistence")"
+    else
+        say "$(L " Persistence   : no (without persistence)" " Persistencia  : no (sin persistencia)")"
+    fi
+    say "$(L " Unallocated   : $(format_mib "$unused_mib")" " Sin asignar   : $(format_mib "$unused_mib")")"
+    hr
+    say ""
+
+    if [ "$KIND" = "INTERNO" ]; then
+        say "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+        say "$(L " WARNING: THE TARGET IS AN INTERNAL DISK OF THE PC" " ATENCION: EL DESTINO ES UN DISCO INTERNO DE LA PC")"
+        say "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+        say "$(L " ALL content on $TARGET will be ERASED:" " Se BORRARA POR COMPLETO todo el contenido de $TARGET:")"
+        say "$(L " partition table, ALL operating systems, files and data." " tabla de particiones, TODOS los sistemas operativos, archivos y datos.")"
+        say "$(L " This action is IRREVERSIBLE and cannot be undone." " Esta accion es IRREVERSIBLE y no se puede deshacer.")"
+        say "$(L " Make sure you have backups and that this disk is" " Asegurese de tener copias de seguridad y de que este disco es")"
+        say "$(L " expendable (for example, a dedicated MSXCore machine)." " prescindible (por ejemplo, un equipo dedicado a MSXCore).")"
+        say "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+        say ""
+        local phrase expected_phrase
+        expected_phrase=$(L "ERASE ALL" "BORRAR TODO")
+        read -r -p "$(L "To confirm type exactly 'ERASE ALL': " "Para confirmar escriba exactamente 'BORRAR TODO': ")" phrase || cancel
+        phrase=$(trim "$phrase" | tr '[:lower:]' '[:upper:]')
+        if [ "$phrase" != "$expected_phrase" ]; then
+            cancel
+        fi
+        local si expected_yes
+        expected_yes=$(L "YES" "SI")
+        read -r -p "$(L "Final confirmation: type YES to start writing to $TARGET: " "Ultima confirmacion: escriba SI para iniciar la escritura en $TARGET: ")" si || cancel
+        si=$(trim "$si" | tr '[:lower:]' '[:upper:]')
+        [ "$si" = "$expected_yes" ] || cancel
+    else
+        say "########################################################################"
+        say "$(L " WARNING: DESTRUCTIVE - ALL content on $TARGET will be erased" " ATENCION: DESTRUCTIVO - se borrara TODO el contenido de $TARGET")"
+        say "########################################################################"
+        say "$(L " The current partition table and all its data will be lost." " Se perdera la tabla de particiones actual y todos sus datos.")"
+        say ""
+        local si2 expected_yes2
+        expected_yes2=$(L "YES" "SI")
+        read -r -p "$(L "Type YES to continue: " "Escriba SI para continuar: ")" si2 || cancel
+        si2=$(trim "$si2" | tr '[:lower:]' '[:upper:]')
+        [ "$si2" = "$expected_yes2" ] || cancel
+    fi
+
+    if ! unmount_target "$TARGET"; then
+        die "$(L "could not unmount all partitions of $TARGET" "no se pudieron desmontar todas las particiones de $TARGET")"
+    fi
+
+    say ""
+    say "$(L "[1/6] Clearing old signatures on the target..." "[1/6] Limpiando firmas antiguas del destino...")"
+    wipefs -a "$TARGET" >/dev/null 2>&1 || true
+
+    say "$(L "[2/6] Copying the ISO area with dd ($(format_mib $((ISO_BYTES / 1048576))))..." "[2/6] Copiando la zona ISO con dd ($(format_mib $((ISO_BYTES / 1048576))))...")"
+    if ! dd if="$INPUT_DEV" of="$TARGET" bs=4M iflag=count_bytes count="$ISO_BYTES" status=progress conv=fsync; then
+        die "$(L "dd failed writing to $TARGET" "dd fallo al escribir en $TARGET")"
+    fi
+    sync
+
+    say ""
+    say "$(L "[3/6] Creating partition table (MSXMEDIA + persistence)..." "[3/6] Creando tabla de particiones (MSXMEDIA + persistencia)...")"
+    local mbr_out
+    if ! mbr_out=$(python3 - "$TARGET" "$msx_start" "$msx_sectors" "$persist_start" "$persist_sectors" <<'PY' 2>&1
+import os, struct, sys
+target = sys.argv[1]
+ms_start, ms_sec, ps_start, ps_sec = (int(x) for x in sys.argv[2:6])
+with open(target, "r+b", buffering=0) as f:
+    f.seek(0)
+    mbr = bytearray(f.read(512))
+    if len(mbr) != 512 or mbr[510] != 0x55 or mbr[511] != 0xAA:
+        raise SystemExit("Invalid ISO MBR on %s (read %d bytes, signature %02x%02x)" %
+                         (target, len(mbr), mbr[510] if len(mbr) > 510 else 0,
+                          mbr[511] if len(mbr) > 511 else 0))
+    chs = b"\xfe\xff\xff"
+    def ent(typ, start, count):
+        if start < 0 or count <= 0 or start > 0xFFFFFFFF or count > 0xFFFFFFFF or start + count > 0x100000000:
+            raise SystemExit("partition out of MBR range")
+        return struct.pack("<B3sB3sII", 0x00, chs, typ, chs, start, count)
+    # Entries 1 (ISO) and 2 (EFI) are kept; 3 = MSXMEDIA, 4 = persistence
+    mbr[446 + 2 * 16:446 + 3 * 16] = ent(0x0C, ms_start, ms_sec)
+    if ps_sec > 0:
+        mbr[446 + 3 * 16:446 + 4 * 16] = ent(0x83, ps_start, ps_sec)
+    else:
+        mbr[446 + 3 * 16:446 + 4 * 16] = b"\x00" * 16
+    mbr[510] = 0x55
+    mbr[511] = 0xAA
+    f.seek(0)
+    f.write(mbr)
+    f.flush()
+    os.fsync(f.fileno())
+PY
+    ); then
+        [ -n "$mbr_out" ] && { say "$(L "Details: $mbr_out" "Detalle: $mbr_out")"; }
+        die "$(L "could not write the partition table on $TARGET" "no se pudo escribir la tabla de particiones en $TARGET")"
+    fi
+
+    partx -d "$TARGET" >/dev/null 2>&1 || true
+    blockdev --rereadpt "$TARGET" >/dev/null 2>&1 || true
+    partx -a "$TARGET" >/dev/null 2>&1 || true
+    udevadm settle >/dev/null 2>&1 || true
+
+    local part3 part4
+    part3=$(part_dev "$TARGET" 3)
+    part4=$(part_dev "$TARGET" 4)
+    local wait_i
+    for wait_i in $(seq 1 40); do
+        if [ -b "$part3" ] && { [ "$CREATE_PERSIST" != "1" ] || [ -b "$part4" ]; }; then
+            break
+        fi
+        sleep 0.5
+    done
+    [ -b "$part3" ] || die "$(L "partition $part3 did not appear after creating the table" "no aparecio la particion $part3 tras crear la tabla")"
+    if [ "$CREATE_PERSIST" = "1" ] && [ ! -b "$part4" ]; then
+        die "$(L "partition $part4 did not appear after creating the table" "no aparecio la particion $part4 tras crear la tabla")"
+    fi
+
+    say "$(L "[4/6] Formatting MSXMEDIA (FAT32) and copying the skeleton..." "[4/6] Formateando MSXMEDIA (FAT32) y copiando el esqueleto...")"
+    mkdir -p "$MOUNT_MEDIA"
+    if ! mkfs.vfat -F 32 -n MSXMEDIA "$part3" >/dev/null; then
+        die "$(L "mkfs.vfat failed on $part3" "mkfs.vfat fallo en $part3")"
+    fi
+    if ! mount -t vfat -o uid=1000,gid=1000,umask=0000 "$part3" "$MOUNT_MEDIA"; then
+        die "$(L "could not mount $part3" "no se pudo montar $part3")"
+    fi
+    if ! cp -R "$SKELETON"/. "$MOUNT_MEDIA"/; then
+        umount "$MOUNT_MEDIA" 2>/dev/null || true
+        die "$(L "could not copy the MSXMEDIA skeleton" "no se pudo copiar el esqueleto de MSXMEDIA")"
+    fi
+    sync
+    umount "$MOUNT_MEDIA" || die "$(L "could not unmount MSXMEDIA" "no se pudo desmontar MSXMEDIA")"
+
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        say "$(L "[5/6] Formatting persistence (ext2) and creating persistence.conf..." "[5/6] Formateando persistencia (ext2) y creando persistence.conf...")"
+        mkdir -p "$MOUNT_PERSIST"
+        if ! mkfs.ext2 -F -L msxpersistence -m 0 "$part4" >/dev/null; then
+            die "$(L "mkfs.ext2 failed on $part4" "mkfs.ext2 fallo en $part4")"
+        fi
+        if ! mount -t ext2 "$part4" "$MOUNT_PERSIST"; then
+            die "$(L "could not mount $part4" "no se pudo montar $part4")"
+        fi
+        printf '/ union\n' > "$MOUNT_PERSIST/persistence.conf"
+        sync
+        umount "$MOUNT_PERSIST" || die "$(L "could not unmount persistence" "no se pudo desmontar la persistencia")"
+    else
+        say "$(L "[5/6] No persistence partition (skipped)." "[5/6] Sin particion de persistencia (omitida).")"
+    fi
+
+    say "$(L "[6/6] Syncing and verifying..." "[6/6] Sincronizando y comprobando...")"
+    sync
+    blockdev --flushbufs "$TARGET" >/dev/null 2>&1 || true
+    partx -u "$TARGET" >/dev/null 2>&1 || true
+    udevadm settle >/dev/null 2>&1 || true
+
+    say ""
+    say "$(L "== Partition table of $TARGET ==" "== Tabla de particiones de $TARGET ==")"
+    sfdisk -d "$TARGET" 2>/dev/null | grep -E '^/|start=' || true
+    say ""
+    say "$(L "== Filesystems created ==" "== Sistemas de archivos creados ==")"
+    blkid "$part3" 2>/dev/null || true
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        blkid "$part4" 2>/dev/null || true
+    fi
+    say ""
+    hr
+    say "$(L " INSTALLATION COMPLETED ON $TARGET" " INSTALACION COMPLETADA EN $TARGET")"
+    hr
+    say " MSXMEDIA: $(format_mib "$MSX_MIB") (FAT32)"
+    if [ "$CREATE_PERSIST" = "1" ]; then
+        say "$(L " Persistence: $(format_mib "$PERSIST_MIB") (ext2, msxpersistence)" " Persistencia: $(format_mib "$PERSIST_MIB") (ext2, msxpersistence)")"
+    else
+        say "$(L " Persistence: no" " Persistencia: no")"
+    fi
+    say ""
+    say "$(L " Remove the boot medium (ISO/USB) and start the PC from the" " Retire el medio de arranque (ISO/USB) e inicie el equipo desde la")"
+    say "$(L " installed drive. You can copy ROM/CAS/DSK files to the MSXMEDIA partition." " unidad instalada. Puede copiar ROM/CAS/DSK en la particion MSXMEDIA.")"
+    finish_wait ""
+    exit 0
+}
+
+main "$@"

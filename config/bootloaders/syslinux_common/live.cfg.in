@@ -1,12 +1,18 @@
 label live-@FLAVOUR@
-	menu label ^MSXCore Live
+	menu label ^MSXCore x86 Live
 	menu default
 	linux @LINUX@
 	initrd @INITRD@
 	append @APPEND_LIVE@ persistence persistence-storage=filesystem persistence-label=msxpersistence
 
 label live-@FLAVOUR@-failsafe
-	menu label MSXCore Live (safe mode)
+	menu label MSXCore x86 Live (safe mode)
 	linux @LINUX@
 	initrd @INITRD@
 	append @APPEND_LIVE_FAILSAFE@
+
+label msx-installer
+	menu label ^Install MSXCore x86 to USB or internal disk (erases target)
+	linux @LINUX@
+	initrd @INITRD@
+	append @APPEND_LIVE@ msx.installer=1

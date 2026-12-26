@@ -76,6 +76,7 @@ ca-certificates
 sudo
 usbutils
 ntfs-3g
+dosfstools
 alsa-utils
 pciutils
 libusb-1.0-0
@@ -168,6 +169,7 @@ chmod +x "$PROJ"/config/includes.chroot/usr/local/bin/msx-kiosk-start
 cat > "$PROJ"/config/includes.chroot/etc/systemd/system/msx-kiosk.service <<'EOF'
 [Unit]
 Description=MSX kiosk (Xorg + openbox + openMSX)
+ConditionKernelCommandLine=!msx.installer=1
 After=systemd-user-sessions.service systemd-logind.service
 Conflicts=getty@tty1.service
 Before=getty@tty1.service
@@ -185,6 +187,30 @@ TTYReset=yes
 TTYVHangup=yes
 Restart=always
 RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+cat > "$PROJ"/config/includes.chroot/etc/systemd/system/msx-installer.service <<'EOF'
+[Unit]
+Description=MSXCore installer wizard (text mode, tty1)
+ConditionKernelCommandLine=msx.installer=1
+After=local-fs.target
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+Environment=TERM=linux
+Environment=MSX_INSTALLER_SERVICE=1
+ExecStart=/usr/local/bin/msx-installer
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=no
 
 [Install]
 WantedBy=multi-user.target
@@ -658,6 +684,23 @@ cp "$PROJ"/assets/sysbios/README.txt "$MSXMEDIA_DIR"/SYSBIOS/README.TXT
 cp "$PROJ"/assets/sysbios/machines/*.xml "$MSXMEDIA_DIR"/SYSBIOS/machines/
 cp "$PROJ"/assets/sysbios/systemroms/* "$MSXMEDIA_DIR"/SYSBIOS/systemroms/
 cp "$PROJ"/assets/licenses/RainBIOS-LICENSES.txt "$MSXMEDIA_DIR"/SYSBIOS/
+# Esqueleto limpio para que el instalador de GRUB cree MSXMEDIA en otro disco
+SKEL_DIR="$PROJ"/config/includes.chroot/usr/share/msxcore/msxmedia
+rm -rf "$SKEL_DIR"
+mkdir -p "$SKEL_DIR"/ROM "$SKEL_DIR"/CAS "$SKEL_DIR"/DSK \
+         "$SKEL_DIR"/UTILES "$SKEL_DIR"/LOCALDISK \
+         "$SKEL_DIR"/SYSBIOS/machines \
+         "$SKEL_DIR"/SYSBIOS/extensions \
+         "$SKEL_DIR"/SYSBIOS/systemroms
+cp "$PROJ"/assets/msxmedia/README.TXT "$PROJ"/assets/msxmedia/LEEME.TXT "$SKEL_DIR"/
+cp "$PROJ"/assets/sysbios/README.txt "$SKEL_DIR"/SYSBIOS/README.TXT
+cp "$PROJ"/assets/sysbios/machines/*.xml "$SKEL_DIR"/SYSBIOS/machines/
+cp "$PROJ"/assets/sysbios/systemroms/* "$SKEL_DIR"/SYSBIOS/systemroms/
+cp "$PROJ"/assets/licenses/RainBIOS-LICENSES.txt "$SKEL_DIR"/SYSBIOS/
+# Instalador en modo texto (entrada de GRUB/syslinux con msx.installer=1)
+mkdir -p "$PROJ"/config/includes.chroot/usr/local/bin
+install -m 755 "$PROJ"/assets/installer/msx-installer \
+    "$PROJ"/config/includes.chroot/usr/local/bin/msx-installer
 cp "$PROJ"/assets/systemroms/*.rom "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms/
 cp "$PROJ"/assets/machines/*.xml "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines/
 cp "$PROJ"/assets/scripts/msx_menu.tcl "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts/
@@ -812,6 +855,7 @@ setupcon || true
 systemctl disable getty@tty1.service 2>/dev/null || true
 rm -f /etc/systemd/system/getty.target.wants/getty@tty1.service
 systemctl enable msx-kiosk.service || true
+systemctl enable msx-installer.service || true
 systemctl enable getty@tty2.service || true
 systemctl set-default multi-user.target || true
 systemctl disable bluetooth.service 2>/dev/null || true
@@ -852,7 +896,7 @@ touch /home/msx/.Xauthority
 chown -R msx:msx /home/msx
 chmod 755 /home/msx
 chmod +x /home/msx/.local/bin/start-openmsx.sh /home/msx/.xinitrc
-chmod +x /usr/local/bin/msx-sysbios
+chmod +x /usr/local/bin/msx-sysbios /usr/local/bin/msx-installer
 
 # Contrasena fija del kiosco
 echo 'msx:msxcore' | chpasswd

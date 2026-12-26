@@ -1,14 +1,14 @@
 # Montaje automatico de medios USB extraibles
 #
-# La particion de datos del propio USB (etiqueta MSXMEDIA) se monta en la
-# carpeta de trabajo de openMSX. El resto de memorias USB se montan como una
-# carpeta mas dentro de msx-media, con el nombre de su etiqueta, para que
-# aparezcan junto a ROM, CAS, DSK y UTILES en el menu Media de openMSX.
+# La particion de datos MSXMEDIA del medio de arranque (USB o disco interno)
+# se monta en la carpeta de trabajo de openMSX. El resto de memorias USB se
+# montan como una carpeta mas dentro de msx-media, con el nombre de su etiqueta,
+# para que aparezcan junto a ROM, CAS, DSK y UTILES en el menu Media de openMSX.
 # Se excluyen las particiones "msxpersistence" (live-boot actual) y
 # "persistence" (instaladores anteriores), y la particion ESP
 # (0xef / GUID de EFI) del propio medio de arranque.
 
-ACTION=="add", SUBSYSTEM=="block", KERNEL=="sd[a-z][0-9]*", ENV{ID_BUS}=="usb", ENV{ID_FS_LABEL}=="MSXMEDIA", RUN+="/usr/bin/systemd-mount --no-block --collect --options=uid=1000,gid=1000,umask=0000 /dev/%k /home/msx/msx-media"
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_FS_LABEL}=="MSXMEDIA", RUN+="/usr/bin/systemd-mount --no-block --collect --options=uid=1000,gid=1000,umask=0000 /dev/%k /home/msx/msx-media"
 
 ACTION=="add", SUBSYSTEM=="block", KERNEL=="sd[a-z][0-9]*", ENV{ID_BUS}=="usb", ENV{ID_FS_TYPE}=="vfat|exfat|ntfs|ext2|ext3|ext4", ENV{ID_FS_LABEL}!="msxpersistence", ENV{ID_FS_LABEL}!="persistence", ENV{ID_FS_LABEL}!="MSXMEDIA", ENV{ID_PART_ENTRY_TYPE}!="0xef", ENV{ID_PART_ENTRY_TYPE}!="c12a7328-f81f-11d2-ba4b-00a0c93ec93b", RUN+="/usr/local/bin/msx-usb-mount /dev/%k"
 

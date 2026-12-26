@@ -1,0 +1,21 @@
+[Unit]
+Description=MSXCore installer wizard (text mode, tty1)
+ConditionKernelCommandLine=msx.installer=1
+After=local-fs.target
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+Environment=TERM=linux
+Environment=MSX_INSTALLER_SERVICE=1
+ExecStart=/usr/local/bin/msx-installer
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

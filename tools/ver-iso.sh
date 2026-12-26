@@ -236,6 +236,84 @@ for f in MSX.ROM MSX2.ROM MSX2EXT.ROM MSX2P.ROM MSX2PEXT.ROM DISK.ROM KANJI.ROM;
         echo "OK    sin ROM propietaria $f"
     fi
 done
+
+echo "===== INSTALADOR DESDE MENU DE ARRANQUE ====="
+for f in \
+    usr/local/bin/msx-installer \
+    etc/systemd/system/msx-installer.service \
+    etc/systemd/system/msx-kiosk.service \
+    usr/share/msxcore/msxmedia/README.TXT \
+    usr/share/msxcore/msxmedia/LEEME.TXT \
+    usr/share/msxcore/msxmedia/SYSBIOS/README.TXT \
+    usr/share/msxcore/msxmedia/SYSBIOS/machines/RainBIOS_MSX1.xml \
+    usr/share/msxcore/msxmedia/SYSBIOS/systemroms/rainbios_msx1.rom; do
+    if grep -qF "squashfs-root/$f" "$TMP/sq.txt"; then
+        echo "OK    $f"
+    else
+        echo "FALTA $f"
+        MISSING="$MISSING $f"
+    fi
+done
+for d in ROM CAS DSK UTILES LOCALDISK SYSBIOS/extensions; do
+    if grep -qE "squashfs-root/usr/share/msxcore/msxmedia/${d}( ->.*)?$" "$TMP/sq.txt"; then
+        echo "OK    esqueleto usr/share/msxcore/msxmedia/${d}"
+    else
+        echo "FALTA esqueleto usr/share/msxcore/msxmedia/${d}"
+        MISSING="$MISSING skel:$d"
+    fi
+done
+if grep -q "^Package: dosfstools\$" "$TMP/dpkg-status"; then
+    echo "OK    paquete instalado: dosfstools"
+else
+    echo "FALTA paquete: dosfstools"
+    MISSING="$MISSING paquete:dosfstools"
+fi
+if grep -qE "squashfs-root/etc/systemd/system/multi-user.target.wants/msx-installer.service( ->.*)?$" "$TMP/sq.txt"; then
+    echo "OK    msx-installer.service habilitado (solo actua con msx.installer=1)"
+else
+    echo "FALTA msx-installer.service habilitado"
+    MISSING="$MISSING msx-installer-enabled"
+fi
+if unsquashfs -cat "$SQ_SRC" etc/systemd/system/msx-kiosk.service 2>/dev/null | grep -qF 'ConditionKernelCommandLine=!msx.installer=1' \
+   && unsquashfs -cat "$SQ_SRC" etc/systemd/system/msx-installer.service 2>/dev/null | grep -qF 'ConditionKernelCommandLine=msx.installer=1'; then
+    echo "OK    kiosco e instalador se excluyen segun msx.installer=1"
+else
+    echo "FALTA: condiciones systemd del instalador/kiosco"
+    MISSING="$MISSING installer-conditions"
+fi
+xorriso -osirrox on -indev "$ISO" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1 || true
+xorriso -osirrox on -indev "$ISO" -extract /isolinux/live.cfg "$TMP/live.cfg" >/dev/null 2>&1 || true
+if grep -qF 'msx.installer=1' "$TMP/grub.cfg" 2>/dev/null \
+   && grep -qF 'Install MSXCore' "$TMP/grub.cfg" 2>/dev/null; then
+    echo "OK    entrada de instalador en el menu GRUB (en ingles)"
+else
+    echo "FALTA: entrada de instalador en el menu GRUB"
+    MISSING="$MISSING grub-installer"
+fi
+if grep -qF 'msx.installer=1' "$TMP/live.cfg" 2>/dev/null \
+   && grep -qF 'Install MSXCore' "$TMP/live.cfg" 2>/dev/null; then
+    echo "OK    entrada de instalador en el menu syslinux (BIOS, en ingles)"
+else
+    echo "FALTA: entrada de instalador en el menu syslinux"
+    MISSING="$MISSING syslinux-installer"
+fi
+unsquashfs -cat "$SQ_SRC" usr/local/bin/msx-installer > "$TMP/msx-installer" 2>/dev/null || true
+if bash -n "$TMP/msx-installer" 2>/dev/null && grep -qF 'mkfs.vfat' "$TMP/msx-installer" \
+   && grep -qF 'BORRAR TODO' "$TMP/msx-installer" \
+   && grep -qF 'ERASE ALL' "$TMP/msx-installer" \
+   && grep -qF 'choose_language' "$TMP/msx-installer"; then
+    echo "OK    msx-installer valido (dd, mkfs.vfat, ingles/espanol)"
+else
+    echo "FALTA: msx-installer invalido o incompleto"
+    MISSING="$MISSING installer-script"
+fi
+if unsquashfs -cat "$SQ_SRC" etc/udev/rules.d/99-usb-automount.rules 2>/dev/null \
+   | grep -qF 'ENV{DEVTYPE}=="partition", ENV{ID_FS_LABEL}=="MSXMEDIA"'; then
+    echo "OK    MSXMEDIA se automonta tambien desde disco interno"
+else
+    echo "FALTA: regla udev de MSXMEDIA limitada a USB"
+    MISSING="$MISSING msxmedia-internal-mount"
+fi
 [ -z "$MISSING" ] || fail "faltan componentes en el squashfs:$MISSING"
 
 echo "===== KERNEL E INITRD ====="

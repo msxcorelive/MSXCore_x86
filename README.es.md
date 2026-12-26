@@ -308,6 +308,22 @@ completo. Se publican en los
 > copia de seguridad antes y usa una unidad interna solo cuando todo el disco sea
 > prescindible (por ejemplo, un equipo dedicado a MSXCore).
 
+**Instalador integrado en el menu de arranque (GRUB y syslinux).**
+Al arrancar la ISO, la entrada *Install MSXCore to USB or internal disk (erases
+target)* (tecla `i`) inicia un asistente en modo texto en tty1. Al inicio pregunta
+el idioma: `1` English (predeterminado) o `2` Espanol, y todos los textos y
+confirmaciones usan el idioma elegido. Escribe la zona ISO con `dd` en otra
+memoria USB o en un disco interno y crea las particiones:
+- Disco interno: aviso explicito de que se borrara todo su contenido (hay que escribir
+  `ERASE ALL` en ingles o `BORRAR TODO` en espanol, y luego `YES`/`SI`); la
+  persistencia `msxpersistence` (ext2, 35% del espacio util) se crea por defecto.
+  Tanto la persistencia como `MSXMEDIA` (FAT32, 60% por defecto) se pueden ajustar;
+  siempre se reservan al menos 1024 MiB para `MSXMEDIA`.
+- USB extra: la persistencia es opcional; `MSXMEDIA` usa 60% por defecto (o el tamano
+  indicado) y se protege la persistencia si se crea.
+Los tamanos se aceptan como `700M`, `1G`, `2.5G`, `10G`, etc. (1G = 1024M). El medio
+desde el que se arranca nunca puede ser el destino.
+
 Alternativa manual (sobrescribe todo el contenido de la memoria):
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
@@ -355,6 +371,7 @@ paquetes instalados con `apt`/Synaptic y la configuracion de red.
     assets/usb/                scripts de montaje de memorias USB
     assets/web/                gestor web (msxweb.py) y su icono
     assets/bootloaders/        plantilla del menu de syslinux (BIOS)
+    assets/installer/          instalador en modo texto (entrada de GRUB/syslinux)
     vendor/openmsx19/          tarball del codigo fuente de openMSX 19.1
     config/package-lists/      listas de paquetes del sistema
     config/hooks/live/         hooks de personalizacion del chroot

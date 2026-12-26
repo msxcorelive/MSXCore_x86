@@ -8,6 +8,7 @@ ca-certificates
 sudo
 usbutils
 ntfs-3g
+dosfstools
 alsa-utils
 pciutils
 libusb-1.0-0

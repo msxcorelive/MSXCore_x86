@@ -296,6 +296,22 @@ the [MSXCoreInstalers releases](https://github.com/msxcorelive/MSXCoreInstalers/
 > internal drive only when the whole disk is expendable (for example, a dedicated
 > MSXCore machine).
 
+**Built-in installer in the boot menu (GRUB and syslinux).**
+When booting the ISO, the *Install MSXCore x86 to USB or internal disk (erases
+target)* entry (hotkey `i`) starts a text-mode wizard on tty1. At startup it asks
+for the language: `1` English (default) or `2` Espanol; all prompts and
+confirmations use the selected language. It writes the ISO area with `dd` to
+another USB stick or an internal disk and creates the partitions:
+- Internal disk: explicit warning that all its content will be erased (type
+  `ERASE ALL` in English or `BORRAR TODO` in Spanish, then `YES`/`SI`); the
+  `msxpersistence` partition (ext2, 35% of usable space) is created by default.
+  Both persistence and `MSXMEDIA` (FAT32, 60% by default) can be customised; at
+  least 1024 MiB are always kept for `MSXMEDIA`.
+- Extra USB stick: persistence is optional; `MSXMEDIA` uses 60% by default (or the size
+  entered) and room is kept for persistence when enabled.
+Sizes accept `700M`, `1G`, `2.5G`, `10G`, etc. (1G = 1024M). The boot medium itself can
+never be selected as target.
+
 Manual alternative (overwrites the whole content of the stick):
 
 - Linux: `sudo ./tools/flash-usb.sh /dev/sdX`
@@ -342,6 +358,7 @@ installed with `apt`/Synaptic and the network configuration.
     assets/usb/                USB stick mount scripts
     assets/web/                web manager (msxweb.py) and its icon
     assets/bootloaders/        syslinux (BIOS) menu template
+    assets/installer/          text-mode installer (GRUB/syslinux entry)
     vendor/openmsx19/          openMSX 19.1 source tarball
     config/package-lists/      system package lists
     config/hooks/live/         chroot customisation hooks
