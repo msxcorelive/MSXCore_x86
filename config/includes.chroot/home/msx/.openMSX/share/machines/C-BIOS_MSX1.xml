@@ -3,12 +3,12 @@
 <msxconfig>
 
   <info>
-    <manufacturer>zerobas</manufacturer>
-    <code>MSX1 (MSXCore Live)</code>
-    <release_year>2026</release_year>
-    <description>MSX1 BASIC using zerobas, a free clean-room replacement for the MSX1 BIOS/BASIC, with 64kB RAM, TMS9929A VDP and international keyboard.</description>
+    <manufacturer>C-BIOS</manufacturer>
+    <code>MSX1</code>
+    <release_year>2003</release_year>
+    <description>An MSX1 machine using C-BIOS, with an international keyboard layout and 60Hz interrupt frequency.</description>
     <type>MSX</type>
-    <region>eu</region>
+    <region>int</region>
   </info>
 
   <CassettePort/>
@@ -19,44 +19,29 @@
       <ROM id="C-BIOS Main ROM">
         <mem base="0x0000" size="0x8000"/>
         <rom>
-          <sha1>09bbda46c5855923f9912a96f7f57228f9093f27</sha1>
-          <filename>zerobas-main-eu.rom</filename>
+          <sha1>1ae0581a8478a94e1762c3f91a3045f4b3fb7f6f</sha1>
+          <filename>cbios_main_msx1.rom</filename>
         </rom>
       </ROM>
+
       <ROM id="C-BIOS Logo ROM">
         <mem base="0x8000" size="0x4000"/>
         <rom>
-          <sha1>427e9f97c0db5648a591506c764c6d233ad4719d</sha1>
+          <sha1>6cd828c90f6a76b690af9d8973859dd3a76b42b9</sha1>
           <filename>cbios_logo_msx1.rom</filename>
         </rom>
       </ROM>
     </primary>
 
     <primary external="true" slot="1"/>
+
     <primary external="true" slot="2"/>
 
     <primary slot="3">
-
-      <secondary slot="0">
-        <RAM id="Main RAM">
-          <mem base="0x0000" size="0x10000"/>
-        </RAM>
-      </secondary>
-
-      <secondary slot="1"/>
-
-      <secondary slot="2">
-        <ROM id="zerobas-sub ROM">
-          <rom>
-            <sha1>c9a544be86a77b3f5b9409aa9019641627b356a4</sha1>
-            <filename>sub.rom</filename>
-          </rom>
-          <mem base="0x0000" size="0x8000"/>
-        </ROM>
-      </secondary>
-
-      <secondary slot="3"/>
-
+      <RAM id="Main RAM">
+        <mem base="0x0000" size="0x10000"/>
+        <initialContent encoding="gz-base64">eNr7/5+B4f8IxiPb9///AwCQcf8B</initialContent>
+      </RAM>
     </primary>
 
     <PPI id="ppi">
@@ -74,7 +59,7 @@
     <VDP id="VDP">
       <io base="0x98" num="2" type="O"/>
       <io base="0x98" num="2" type="I"/>
-      <version>TMS9929A</version>
+      <version>TMS9918A</version>
       <vram>16</vram>
     </VDP>
 
@@ -84,7 +69,6 @@
       <sound>
         <volume>21000</volume>
       </sound>
-      <ignorePortDirections>false</ignorePortDirections>
     </PSG>
 
     <PrinterPort id="Printer Port">

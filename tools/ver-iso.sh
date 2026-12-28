@@ -174,19 +174,35 @@ fi
 
 echo "===== FIRMWARE LIBRE Y PERFILES DE MAQUINA ====="
 for f in \
-    home/msx/.openMSX/share/machines/MSX1_MSXCore.xml \
-    home/msx/.openMSX/share/machines/MSX2_MSXCore.xml \
+    home/msx/.openMSX/share/machines/C-BIOS_MSX1.xml \
+    home/msx/.openMSX/share/machines/C-BIOS_MSX2.xml \
+    home/msx/.openMSX/share/machines/C-BIOS_MSX2+.xml \
+    home/msx/.openMSX/share/machines/C-BIOS_MSXturboR.xml \
+    home/msx/.openMSX/share/extensions/C-BIOS_Disk.xml \
+    home/msx/.openMSX/share/extensions/C-BIOS_Disk_2drives.xml \
+    home/msx/.openMSX/share/extensions/C-BIOS_MSX-DOS2.xml \
+    home/msx/.openMSX/share/extensions/C-BIOS_MSX-MUSIC.xml \
     home/msx/.openMSX/share/scripts/msx_menu.tcl \
     home/msx/.local/bin/start-openmsx.sh \
-    home/msx/.openMSX/share/systemroms/zerobas-main-eu.rom \
+    home/msx/.openMSX/share/systemroms/cbios_main_msx1.rom \
     home/msx/.openMSX/share/systemroms/cbios_logo_msx1.rom \
-    home/msx/.openMSX/share/systemroms/sub.rom \
-    home/msx/.openMSX/share/systemroms/cbios_main_msx2_eu.rom \
+    home/msx/.openMSX/share/systemroms/cbios_main_msx2.rom \
     home/msx/.openMSX/share/systemroms/cbios_logo_msx2.rom \
-    home/msx/.openMSX/share/systemroms/cbios_sub.rom \
+    home/msx/.openMSX/share/systemroms/cbios_sub_msx2.rom \
+    home/msx/.openMSX/share/systemroms/cbios_main_msx2+.rom \
+    home/msx/.openMSX/share/systemroms/cbios_logo_msx2+.rom \
+    home/msx/.openMSX/share/systemroms/cbios_sub_msx2+.rom \
+    home/msx/.openMSX/share/systemroms/cbios_kanji_driver.rom \
+    home/msx/.openMSX/share/systemroms/cbios_music.rom \
+    home/msx/.openMSX/share/systemroms/cbios_kanji.rom \
+    home/msx/.openMSX/share/systemroms/cbios_msxtr.rom \
+    home/msx/.openMSX/share/systemroms/cbios_music_msxtr.rom \
+    home/msx/.openMSX/share/systemroms/cbios_dos2.rom \
+    home/msx/.openMSX/share/systemroms/cbios_disk.rom \
+    home/msx/.openMSX/share/systemroms/cbios_music_cart_64k.rom \
     home/msx/.openMSX/share/licenses/README.txt \
-    home/msx/.openMSX/share/licenses/zerobas-LICENSE.txt \
     home/msx/.openMSX/share/licenses/C-BIOS-README.txt \
+    home/msx/.openMSX/share/licenses/C-BIOS-KANJI-LICENSE.txt \
     home/msx/msx-media/README.TXT \
     home/msx/msx-media/LEEME.TXT \
     home/msx/msx-media/SYSBIOS/README.TXT \
@@ -234,6 +250,24 @@ for f in MSX.ROM MSX2.ROM MSX2EXT.ROM MSX2P.ROM MSX2PEXT.ROM DISK.ROM KANJI.ROM;
         MISSING="$MISSING ROM-propietaria:$f"
     else
         echo "OK    sin ROM propietaria $f"
+    fi
+done
+# Los perfiles, ROMs y licencias antiguos no deben estar en la imagen
+for f in \
+    home/msx/.openMSX/share/machines/MSX1_MSXCore.xml \
+    home/msx/.openMSX/share/machines/MSX2_MSXCore.xml \
+    home/msx/.openMSX/share/systemroms/cbios_main_msx2_eu.rom \
+    home/msx/.openMSX/share/systemroms/cbios_sub.rom \
+    home/msx/.openMSX/share/systemroms/sub.rom \
+    home/msx/.openMSX/share/systemroms/zerobas-main-eu.rom \
+    home/msx/.openMSX/share/licenses/zerobas-LICENSE.txt \
+    home/msx/.openMSX/share/licenses/zerobas-LICENSE-C-BIOS.txt \
+    home/msx/.openMSX/share/licenses/zerobas-README.txt; do
+    if grep -qF "squashfs-root/$f" "$TMP/sq.txt"; then
+        echo "FALTA: no deberia existir $f"
+        MISSING="$MISSING no-debe-existir:$f"
+    else
+        echo "OK    sin $f"
     fi
 done
 

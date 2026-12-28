@@ -1,17 +1,23 @@
 # Menu F8 de MSXCore Live.
 #
-# El menu F8 mantiene sus entradas fijas (General Menu, MSX1 zerobas,
-# MSX2 C-BIOS, Reset MSX, Close menu). La lista de maquinas extra se genera
+# El menu F8 mantiene sus entradas fijas (General Menu, MSX1, MSX2, MSX2+,
+# MSX turbo R, Reset MSX, Close menu). La lista de maquinas extra se genera
 # al abrir el submenu a partir de las configs que conoce openMSX: cualquier
 # XML/ROM que el usuario copie en MSXMEDIA/SYSBIOS/machines aparece sin tocar
 # el script. Las ~250 maquinas estandar de openMSX no se muestran.
 namespace eval msxmenu {}
 
 # Perfiles de MSXCore que siempre aparecen en el menu F8.
-set ::msxmenu::builtin {MSX1_MSXCore MSX2_MSXCore}
+set ::msxmenu::builtin {C-BIOS_MSX1 C-BIOS_MSX2 C-BIOS_MSX2+ C-BIOS_MSXturboR}
+array set ::msxmenu::builtin_labels {
+    C-BIOS_MSX1 "MSX1"
+    C-BIOS_MSX2 "MSX2"
+    C-BIOS_MSX2+ "MSX2+"
+    C-BIOS_MSXturboR "MSX turbo R"
+}
 
 # Maquina predeterminada activa (marcador SYSBIOS/default-machine.txt).
-set ::msxmenu::current_default "MSX1_MSXCore"
+set ::msxmenu::current_default "C-BIOS_MSX1"
 set ::msxmenu::default_persistent 0
 
 proc msxmenu::machine_available {cfg} {
@@ -87,6 +93,19 @@ proc msxmenu::from_sysbios {cfg} {
     set real [msxmenu::config_path $cfg]
     if {$real eq ""} { return 0 }
     return [string match "*/msx-media/sysbios/machines/*" [string tolower $real]]
+}
+
+# Etiqueta corta de los perfiles integrados de MSXCore.
+proc msxmenu::builtin_label {cfg} {
+    if {[info exists ::msxmenu::builtin_labels($cfg)]} {
+        set name $::msxmenu::builtin_labels($cfg)
+    } else {
+        set name $cfg
+    }
+    if {$cfg eq $::msxmenu::current_default} {
+        append name " \[default\]"
+    }
+    return $name
 }
 
 # Texto que se muestra para una maquina: nombre, tipo/region y origen.
@@ -206,17 +225,17 @@ proc msxmenu::parse_marker {path} {
     if {[string match "*.xml" $id]} {
         set id [string range $id 0 end-4]
     }
-    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $id]} { return "" }
+    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$} $id]} { return "" }
     return $id
 }
 
 proc msxmenu::init_defaults {} {
-    set id "MSX1_MSXCore"
+    set id "C-BIOS_MSX1"
     set have_env 0
     if {[info exists ::env(MSX_DEFAULT_MACHINE)] && $::env(MSX_DEFAULT_MACHINE) ne ""} {
         set have_env 1
         set cand $::env(MSX_DEFAULT_MACHINE)
-        if {[regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $cand] \
+        if {[regexp {^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$} $cand] \
             && [msxmenu::machine_available $cand]} {
             set id $cand
         }
@@ -241,7 +260,7 @@ proc msxmenu::init_defaults {} {
 }
 
 proc msxmenu::save_default {cfg} {
-    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$} $cfg]} {
+    if {![regexp {^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$} $cfg]} {
         error "invalid machine id: $cfg"
     }
     if {![msxmenu::machine_available $cfg]} {
@@ -276,14 +295,11 @@ proc msxmenu::save_default {cfg} {
 proc msxmenu::open {} {
     # Menu F8 con el mismo diseno de siempre. Si hay maquinas o extensiones
     # extra en MSXMEDIA/SYSBIOS se anaden entradas que abren sus submenus.
-    set items [list "@general" \
-                    "machine:MSX1_MSXCore" "machine:MSX2_MSXCore"]
-    set presentation [list "General Menu" \
-                          "MSX1 zerobas" "MSX2 C-BIOS"]
-    if {$::msxmenu::current_default eq "MSX1_MSXCore"} {
-        lset presentation 1 "MSX1 zerobas \[default\]"
-    } elseif {$::msxmenu::current_default eq "MSX2_MSXCore"} {
-        lset presentation 2 "MSX2 C-BIOS \[default\]"
+    set items [list "@general"]
+    set presentation [list "General Menu"]
+    foreach cfg $::msxmenu::builtin {
+        lappend items "machine:$cfg"
+        lappend presentation [msxmenu::builtin_label $cfg]
     }
     set n [llength [msxmenu::extra_machines]]
     if {$n > 0} {
@@ -346,7 +362,11 @@ proc msxmenu::defaults_menu {} {
     # lista el menu F8: las integradas y las extra de MSXMEDIA/SYSBIOS.
     set items {}
     set presentation {}
-    foreach cfg [concat $::msxmenu::builtin [msxmenu::extra_machines]] {
+    foreach cfg $::msxmenu::builtin {
+        lappend items "default:$cfg"
+        lappend presentation [msxmenu::builtin_label $cfg]
+    }
+    foreach cfg [msxmenu::extra_machines] {
         lappend items "default:$cfg"
         lappend presentation [msxmenu::machine_label $cfg]
     }

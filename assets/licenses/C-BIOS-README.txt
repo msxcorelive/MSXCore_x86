@@ -1,14 +1,15 @@
-C-BIOS 0.29
+C-BIOS 0.38
 ===========
 
 This software is a substitute BIOS which is can be used for running MSX
-emulators. It currently supports only execution of cartridge image ("ROMs").
+emulators. It has BASIC, runs cartridge images ("ROMs"), and on the machines
+with a disk drive it has Disk BASIC and boots MSX-DOS from disk.
 Before you use it, you should read and accept the license (see below).
 
 On the C-BIOS web site, you can download newer versions, download the source
 code, and report bugs.
 
-http://cbios.sourceforge.net/
+https://cbios.github.io/
 
 
 License
@@ -20,7 +21,7 @@ Copyright (c) 2004-2006,2008-2010 Maarten ter Huurne.  All rights reserved.
 Copyright (c) 2004-2006,2008-2011 Albert Beevendorp.  All rights reserved.
 Copyright (c) 2004-2005 Patrick van Arkel.  All rights reserved.
 Copyright (c) 2004,2010-2011 Manuel Bilderbeek.  All rights reserved.
-Copyright (c) 2004-2006 Joost Yervante Damad.  All rights reserved.
+Copyright (c) 2004-2006,2026 Joost Yervante Damad.  All rights reserved.
 Copyright (c) 2004-2006 Jussi Pitkänen.  All rights reserved.
 Copyright (c) 2004-2007 Eric Boon.  All rights reserved.
 
@@ -217,6 +218,87 @@ ver 0.29  2018-02-18(CET)
             at 50Hz default interrupt frequency
 ver 0.29a 2018-09-23(CEST)
           * Fixed metadata in openMSX configs for EU machines
+ver 0.30  2026-11-10(CET)
+          * Many keyboard, screen editor and BIOS call fixes, measured
+            against real MSX machines; see CHANGELOG.md for the full list
+          * Website moved to https://cbios.github.io/, source to
+            https://github.com/cbios/cbios
+ver 0.31  2026-11-11(CET) "rodent infestation"
+          * Mouse, trackball, touch pad and paddle support
+          * Graphics cursor routines (MAPXYC, SETC, NSETCX and others) work
+            in all screen modes
+          * More BIOS fixes; see CHANGELOG.md for the full list
+ver 0.31a 2026-11-12(CET)
+          * openMSX configs: connect the PSG as in openMSX 19 and newer
+ver 0.32  2026-11-22(CET) "rustic plastic"
+          * Cassette tape: reading and writing (1200 and 2400 baud)
+          * Background music: PLAY's queued music plays from the timer
+            interrupt; BEEP sounds
+          * The function keys type their texts, and the function key line
+            is drawn
+          * More BIOS fixes, measured against real MSX machines and
+            checked by zerobas's test suite; see CHANGELOG.md for the full
+            list
+ver 0.33  2026-12-03(CET) "purring rust"
+          * Disk drive: zerobas's disk ROM boots MSX-DOS 1, and a
+            C-BIOS_*_DISK openMSX machine sits beside each of the 12
+            others; there is no Disk BASIC
+          * The boot leaves the memory layout a disk ROM expects
+          * More BIOS fixes; see CHANGELOG.md for the full list
+ver 0.34  2026-12-12(CET) "Disk Duck"
+          * The C-BIOS_Disk openMSX extension: the disk ROM as a disk
+            drive cartridge for any machine, with Disk BASIC on a machine
+            with MSX BASIC
+          * The disk ROM is zerobas's cbios-disk-rom-4
+          * The interrupt routine raises BASIC's SPRITE, INTERVAL and
+            STRIG traps
+          * More BIOS fixes; see CHANGELOG.md for the full list
+ver 0.35  2026-12-20(CET) "spinning faster"
+          * The disk ROM is zerobas's cbios-disk-rom-7: MSX-DOS copies
+            files faster, with console, file and disk-error fixes
+          * The C-BIOS_Disk extension also starts on MSX2 machines with
+            their own BIOS
+          * MSX-DOS's prompts show a cursor while they wait for a key
+ver 0.36  2026-12-24(CET) "Turbo 2 Music"
+          * MSX turbo R, experimental: the C-BIOS_MSXturboR_JP openMSX
+            machine, with a disk drive
+          * The FM BIOS of MSX-MUSIC plays music on MSX2+ and turbo R, and
+            on other machines with the C-BIOS_MSX-MUSIC openMSX extension,
+            which also has 8 KB of SRAM for saved games
+          * A kanji font for the Japanese MSX2, MSX2+ and turbo R machines
+          * The sub-ROM has the MSX2 calls that were missing, and many
+            fixes in the ones it had
+          * Separate sub-ROMs for MSX2, MSX2+ and turbo R: cbios_sub.rom
+            is gone
+          * The disk ROM is zerobas's cbios-disk-rom-9: it uses the clock
+            chip of an MSX2 and newer, and with one drive it asks for the
+            right disk
+          * More BIOS fixes; see CHANGELOG.md for the full list
+ver 0.37  2026-12-27(CET) "Ok"
+          * BASIC, in every machine: C-BIOS BASIC 1.0 on MSX1, 2.0 on MSX2,
+            3.0 on MSX2+ and 4.0 on MSX turbo R. Without a cartridge the
+            machine starts it
+          * Disk BASIC on every machine with a disk drive. The disk ROM works
+            beside other makers' disk interfaces, and the machine beside
+            their disk ROMs
+          * MSX-DOS 2 with Disk BASIC 2 on the turbo R, and on MSX2 and MSX2+
+            with the C-BIOS_MSX-DOS2 openMSX extension. The files of the
+            MSX-DOS disk are not included; free ones for MSX-DOS 1 and 2:
+            https://github.com/andete/zerobas-dos
+          * FM music from BASIC with CALL MUSIC, on MSX2+ and turbo R, and
+            with the C-BIOS_MSX-MUSIC openMSX extension
+          * CALL PCMPLAY and PCMREC on the turbo R
+          * CALL KANJI with a kanji text screen on MSX2+ and turbo R, also
+            outside Japan
+          * MSX turbo R machines for Europe and Brazil and an international
+            one
+          * Two disk drives in the MSX2 machines and in the
+            C-BIOS_Disk_2drives openMSX extension
+          * More BIOS fixes; see CHANGELOG.md for the full list
+ver 0.38  2026-12-28(CET) "#7"
+          * Disk BASIC refuses disk files above number 6. In 0.37 they
+            could damage the disk in drive B:
+          * make.bat builds the MSX-DOS 2 ROM
 
 Special Thanks
 --------------

@@ -556,7 +556,7 @@ read_marker_file() {
         *) return 1 ;;
     esac
     case "$id" in
-        *[!A-Za-z0-9_.-]*) return 1 ;;
+        *[!A-Za-z0-9_.+-]*) return 1 ;;
     esac
     printf '%s\n' "$id"
     return 0
@@ -569,7 +569,7 @@ if is_persistent_dir "$CHECK_DIR"; then
     PERSISTENT=1
 fi
 
-DEFAULT_MACHINE="MSX1_MSXCore"
+DEFAULT_MACHINE="C-BIOS_MSX1"
 MARKER_SOURCE=""
 for sysdir in "$MEDIA/SYSBIOS" "$MEDIA"/USB-MSXMEDIA*/SYSBIOS; do
     [ -d "$sysdir" ] || continue
@@ -582,16 +582,16 @@ for sysdir in "$MEDIA/SYSBIOS" "$MEDIA"/USB-MSXMEDIA*/SYSBIOS; do
                 DEFAULT_MACHINE="$id"
                 say "default-machine: $DEFAULT_MACHINE (desde $f)"
             else
-                say "default-machine: maquina '$id' no disponible ($f); usando MSX1_MSXCore"
+                say "default-machine: maquina '$id' no disponible ($f); usando C-BIOS_MSX1"
             fi
         else
-            say "default-machine: contenido invalido en $f; usando MSX1_MSXCore"
+            say "default-machine: contenido invalido en $f; usando C-BIOS_MSX1"
         fi
         break
     fi
 done
 if [ -z "$MARKER_SOURCE" ]; then
-    say "default-machine: no existe; usando MSX1_MSXCore"
+    say "default-machine: no existe; usando C-BIOS_MSX1"
 fi
 if [ "$PERSISTENT" -eq 1 ]; then
     say "persistencia: si (instalado, live-boot o MSXMEDIA montado)"
@@ -636,13 +636,8 @@ sleep 2
 say "Maquina por defecto: $DEFAULT_MACHINE"
 launch "$DEFAULT_MACHINE"
 RC=$?
-if [ "$RC" -ne 0 ] && [ "$DEFAULT_MACHINE" != "MSX1_MSXCore" ]; then
-    say "La maquina predeterminada $DEFAULT_MACHINE fallo (codigo $RC); usando MSX1_MSXCore"
-    launch MSX1_MSXCore
-    RC=$?
-fi
-if [ "$RC" -ne 0 ]; then
-    say "MSX1 fallo (codigo $RC); usando C-BIOS MSX1 del sistema"
+if [ "$RC" -ne 0 ] && [ "$DEFAULT_MACHINE" != "C-BIOS_MSX1" ]; then
+    say "La maquina predeterminada $DEFAULT_MACHINE fallo (codigo $RC); usando C-BIOS_MSX1"
     launch C-BIOS_MSX1
     RC=$?
 fi
@@ -658,16 +653,18 @@ EOF
 chmod +x "$PROJ"/config/includes.chroot/home/msx/.local/bin/start-openmsx.sh
 chmod +x "$PROJ"/config/includes.chroot/home/msx/.xinitrc
 
-# ROMs libres, perfiles de maquina, menu F8, reglas udev y menu syslinux
+# ROMs libres, perfiles de maquina, menu F8, extensiones, reglas udev y menu syslinux
 # Se borran los destinos para no arrastrar ficheros de builds anteriores
 # (p. ej. FMPAC.ROM, MSXDOS2.ROM o las antiguas ROMs propietarias, que ya no
 # deben incluirse).
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines
+rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/extensions
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines
+mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/extensions
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses
 mkdir -p "$PROJ"/config/includes.chroot/home/msx/.openMSX/screenshots
@@ -703,6 +700,7 @@ install -m 755 "$PROJ"/assets/installer/msx-installer \
     "$PROJ"/config/includes.chroot/usr/local/bin/msx-installer
 cp "$PROJ"/assets/systemroms/*.rom "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/systemroms/
 cp "$PROJ"/assets/machines/*.xml "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/machines/
+cp "$PROJ"/assets/extensions/*.xml "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/extensions/
 cp "$PROJ"/assets/scripts/msx_menu.tcl "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/scripts/
 cp "$PROJ"/assets/licenses/* "$PROJ"/config/includes.chroot/home/msx/.openMSX/share/licenses/
 rm -rf "$PROJ"/config/includes.chroot/home/msx/.openMSX/persistent

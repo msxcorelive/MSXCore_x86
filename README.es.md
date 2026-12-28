@@ -18,7 +18,7 @@ perfiles de maquina y el automontaje USB son propios de MSXCore Live.
 
 - Equipo (hostname): **MSXCORE**
 - Usuario: **msx** / Contrasena: **msxcore**
-- Perfiles de maquina: **MSX1_MSXCore** (zerobas, por defecto) y **MSX2_MSXCore** (C-BIOS)
+- Perfiles de maquina (C-BIOS 0.38): **MSX1** (`C-BIOS_MSX1`, por defecto), **MSX2** (`C-BIOS_MSX2`), **MSX2+** (`C-BIOS_MSX2+`) y **MSX turbo R** (`C-BIOS_MSXturboR`)
 
 ## Otras variantes de MSXCore
 
@@ -152,41 +152,51 @@ persistencia.
 
 ## Maquina MSX por defecto
 - Arranca en la maquina predeterminada guardada en
-  `MSXMEDIA/SYSBIOS/default-machine.txt`, o en **MSX1** con el perfil
-  `MSX1_MSXCore` (zerobas MSX1) si no hay una eleccion valida. Si la maquina
-  predeterminada falla al arrancar, se prueba `MSX1_MSXCore` y luego
-  `C-BIOS_MSX1`
+  `MSXMEDIA/SYSBIOS/default-machine.txt`, o en **MSX1** (`C-BIOS_MSX1`) si no
+  hay una eleccion valida. Si la maquina predeterminada falla al arrancar, se
+  prueba `C-BIOS_MSX1`
 - **F8** o la **tecla Windows/Start** abren el menu rapido: General Menu /
-  MSX1 zerobas / MSX2 C-BIOS / Reset MSX / Close menu, ademas de `Default:
-  ...` (selector de maquina predeterminada). La maquina predeterminada activa
-  se marca como `[default]`. Si hay maquinas extra en
+  MSX1 / MSX2 / MSX2+ / MSX turbo R / Reset MSX / Close menu, ademas de
+  `Default: ...` (selector de maquina predeterminada). La maquina
+  predeterminada activa se marca como `[default]`. Si hay maquinas extra en
   `MSXMEDIA/SYSBIOS/machines` o extensiones en `MSXMEDIA/SYSBIOS/extensions`
   aparecen ademas `More machines (N)...` y `More extensions (N)...`, que abren
   submenus con sus listas (las de MSXMEDIA marcadas como `[MSXMEDIA]`); la
   lista se genera al abrir el submenu y `Back` (o la tecla B) regresa al menu
   F8
 - **Default: ...** abre el submenu *Default machine* con todas las maquinas
-  listadas en F8 (las integradas MSX1/MSX2 y las de SYSBIOS) y la actual
-  marcada `[default]`. Al elegir una se guarda
+  listadas en F8 (las integradas MSX1, MSX2, MSX2+ y MSX turbo R, y las de
+  SYSBIOS) y la actual marcada `[default]`. Al elegir una se guarda
   `MSXMEDIA/SYSBIOS/default-machine.txt` (se usa en el siguiente arranque de
-  openMSX) y se actualizan las marcas; elegir *MSX1 zerobas* ahi restaura
-  `MSX1_MSXCore`. En un live volatil el menu muestra `Default: <id> (session)`
+  openMSX) y se actualizan las marcas; elegir *MSX1* ahi restaura
+  `C-BIOS_MSX1`. En un live volatil el menu muestra `Default: <id> (session)`
   y *Default machine (not persistent)*
 - La barra de menu completa de openMSX 19.1 (Machine, Media, ...) aparece al
   mover el raton a la parte superior de la pantalla
 - openMSX arranca con `scanline 0` (sin scanlines) para una imagen de pixel
   limpia; el resto de ajustes de video de openMSX quedan por defecto
 
-Perfiles disponibles:
-- `MSX1_MSXCore` (estandar): perfil zerobas MSX1 (64 kB RAM, TMS9929A,
-  BASIC MSX1), con ROMs libres de zerobas
-- `MSX2_MSXCore`: perfil C-BIOS MSX2 EU (512 kB RAM, V9938, RTC,
-  BASIC MSX2), con ROMs libres de C-BIOS
+Perfiles disponibles (C-BIOS 0.38, maquinas internacionales oficiales a 60 Hz):
+- `C-BIOS_MSX1` (por defecto): MSX1, 64 kB RAM, TMS9929A, BASIC 1.0
+- `C-BIOS_MSX2`: MSX2, 512 kB RAM, V9938, RTC, BASIC 2.0
+- `C-BIOS_MSX2+`: MSX2+, 512 kB RAM, V9958, RTC, MSX-MUSIC, ROM Kanji,
+  BASIC 3.0
+- `C-BIOS_MSXturboR`: MSX turbo R, R800 y Z80, 512 kB RAM, V9958, RTC, PCM,
+  MSX-MUSIC, MSX-MIDI, ROM Kanji, WD2793 con MSX-DOS 2 / Disk BASIC 2,
+  BASIC 4.0
 
-Ambos perfiles usan firmware libre y no incluyen ROMs propietarias. Las
-licencias estan en `/home/msx/.openMSX/share/licenses/`. Se pueden cargar
-otras maquinas desde la carpeta `SYSBIOS` de la particion de medios (ver mas
-abajo).
+Extensiones opcionales de C-BIOS 0.38 instaladas en
+`/home/msx/.openMSX/share/extensions/`:
+- `C-BIOS_Disk` y `C-BIOS_Disk_2drives`: controladora WD2793 con una o dos
+  disqueteras para maquinas sin unidad de disco integrada
+- `C-BIOS_MSX-DOS2`: cartucho MSX-DOS 2 para maquinas con disquetera y al
+  menos 128 kB de RAM
+- `C-BIOS_MSX-MUSIC`: cartucho MSX-MUSIC (compatible FM-PAC con 8 kB SRAM)
+
+El turbo R ya incluye la disquetera, MSX-DOS 2 y MSX-MUSIC. Todos los perfiles
+usan firmware libre y no incluyen ROMs propietarias. Las licencias estan en
+`/home/msx/.openMSX/share/licenses/`. Se pueden cargar otras maquinas desde la
+carpeta `SYSBIOS` de la particion de medios (ver mas abajo).
 
 ## Teclas y consola
 - **F8** o la **tecla Windows/Start**: menu rapido; **General Menu** (primera
@@ -299,10 +309,10 @@ y `~/.openMSX/share/extensions/`, y `SYSBIOS/systemroms/` en
 `SYSBIOS/default-machine.txt` guarda la maquina predeterminada opcional: una
 linea con su ID exacto, por ejemplo `RainBIOS_MSX1` (sufijo `.xml` opcional,
 se ignoran lineas vacias y comentarios `#`; maximo 64 caracteres, letras y
-digitos ASCII, `_`, `.` y `-`, nunca una ruta ni codigo). Se lee primero el
+digitos ASCII, `+`, `_`, `.` y `-`, nunca una ruta ni codigo). Se lee primero el
 fichero local y `USB-MSXMEDIA/SYSBIOS/default-machine.txt` es el respaldo del
 sistema instalado. Si falta, es invalido o la maquina no esta disponible se
-anota en `~/openmsx.log` y se usa `MSX1_MSXCore`. El submenu F8 *Default: ...*
+anota en `~/openmsx.log` y se usa `C-BIOS_MSX1`. El submenu F8 *Default: ...*
 crea o reemplaza el fichero local. Es persistente en sistemas instalados y en
 live con persistencia de live-boot o con la particion USB `MSXMEDIA`
 escribible; si no, el menu lo marca como `(session)`.
@@ -403,8 +413,9 @@ paquetes instalados con `apt`/Synaptic y la configuracion de red.
 > superior). Sin persistencia se puede usar cualquier tipo de dispositivo USB.
 
 ## Estructura del proyecto
-    assets/machines/           perfiles de maquina de openMSX (C-BIOS y zerobas)
-    assets/systemroms/         ROMs de firmware libre (C-BIOS y zerobas)
+    assets/machines/           perfiles de maquina de openMSX (C-BIOS 0.38, 60 Hz)
+    assets/extensions/         perfiles de extension de openMSX (C-BIOS 0.38)
+    assets/systemroms/         ROMs de firmware libre (C-BIOS 0.38)
     assets/licenses/           licencias del firmware libre
     assets/msxmedia/           README.TXT y LEEME.TXT superiores de MSXMEDIA
     assets/sysbios/            README de SYSBIOS (bilingue) y ejemplo RainBIOS
@@ -619,10 +630,13 @@ marcas de las maquinas MSX pertenecen a sus respectivos titulares.
 MSXCore Live no incluye ficheros BIOS/ROM propietarios de MSX. Los perfiles
 integrados usan solo firmware libre:
 
-- `MSX2_MSXCore`: C-BIOS 0.29 (definicion de maquina y ROMs MSX2 EU, de
-  openMSX 19.1 `Contrib/cbios/`), distribuido bajo la licencia C-BIOS.
-- `MSX1_MSXCore`: zerobas MSX1 BASIC (https://github.com/andete/zerobas),
-  BSD 2-Clause, con partes de C-BIOS bajo la licencia C-BIOS.
+- C-BIOS 0.38 (https://cbios.github.io/), maquinas internacionales oficiales a
+  60 Hz `C-BIOS_MSX1`, `C-BIOS_MSX2`, `C-BIOS_MSX2+` y `C-BIOS_MSXturboR`, sus
+  cuatro extensiones (`C-BIOS_Disk`, `C-BIOS_Disk_2drives`,
+  `C-BIOS_MSX-DOS2`, `C-BIOS_MSX-MUSIC`) y las ROMs asociadas, bajo la
+  licencia C-BIOS (BSD 2-Clause).
+- Datos de fuente Kanji en `cbios_kanji.rom`: Shinonome 0.9.11 (dominio
+  publico) y glifos propios bajo BSD 2-Clause, ver `C-BIOS-KANJI-LICENSE.txt`.
 
 Los textos completos de las licencias se copian en la imagen en
 `/home/msx/.openMSX/share/licenses/` y estan en el repositorio en

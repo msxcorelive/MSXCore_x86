@@ -4,11 +4,11 @@
 
   <info>
     <manufacturer>C-BIOS</manufacturer>
-    <code>MSX2 EU (MSXCore Live)</code>
+    <code>MSX2</code>
     <release_year>2003</release_year>
-    <description>MSX2 using C-BIOS, a free replacement BIOS, with 512kB RAM, V9938 VDP, real time clock, international keyboard and 50Hz interrupt frequency.</description>
+    <description>An MSX2 machine using C-BIOS, with an international keyboard layout and 60Hz interrupt frequency.</description>
     <type>MSX2</type>
-    <region>eu</region>
+    <region>int</region>
   </info>
 
   <MapperReadBackBits>largest</MapperReadBackBits>
@@ -21,15 +21,15 @@
       <ROM id="C-BIOS Main ROM">
         <mem base="0x0000" size="0x8000"/>
         <rom>
-          <sha1>d6aad8b5f84fe1dcd3f9018b81aa0ff3e30e4886</sha1>
-          <filename>cbios_main_msx2_eu.rom</filename>
+          <sha1>79a6368322a25ec6cc5424ab593efb3485f9dde0</sha1>
+          <filename>cbios_main_msx2.rom</filename>
         </rom>
       </ROM>
 
       <ROM id="C-BIOS Logo ROM">
         <mem base="0x8000" size="0x4000"/>
         <rom>
-          <sha1>d4e5b98ce23573669fb44447582d656e390791c0</sha1>
+          <sha1>f04b582218cd29f1b8db7482cc477012d2f7552c</sha1>
           <filename>cbios_logo_msx2.rom</filename>
         </rom>
       </ROM>
@@ -45,8 +45,8 @@
         <ROM id="C-BIOS Sub ROM">
           <mem base="0x0000" size="0x4000"/>
           <rom>
-            <sha1>2fcb40413e7d373f0f2dbdc815ce18746ddf3684</sha1>
-            <filename>cbios_sub.rom</filename>
+            <sha1>1371528cc3ff8ae86cb74c36acc0600530ed56b1</sha1>
+            <filename>cbios_sub_msx2.rom</filename>
           </rom>
         </ROM>
       </secondary>
@@ -55,6 +55,7 @@
         <MemoryMapper id="Main RAM">
           <mem base="0x0000" size="0x10000"/>
           <size>512</size>
+          <initialContent encoding="gz-base64">eNpj+M8wouEI9z4DAJBx/wE=</initialContent>
         </MemoryMapper>
       </secondary>
 
