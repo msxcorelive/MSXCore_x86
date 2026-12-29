@@ -558,13 +558,14 @@ On a public repository Actions minutes are free, so each build has no cost.
 be started manually from the Actions tab). They check the published Releases of
 [msxcorelive/MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers)
 and, for every WinStaller or LinuxStaller release built from an `MSXCore_x86`
-image, copy the matching assets into the `live-*` Release of this repository
-named in that build info, **only if the asset is not already present**:
+image, resolve the source image tag from the release metadata and copy the
+matching assets into that tag's `live-*` Release in this repository, **only if
+the asset is not already present**:
 
-- WinStaller: `MSXCore-WinStaller-x86.exe`, its `.sha256` and
-  `BUILD-INFO-x86.txt`.
-- LinuxStaller: `MSXCore-LinuxStaller-x86.AppImage`, its
-  `.AppImage.sha256` and `BUILD-INFO-linuxstaller-x86.txt`.
+- WinStaller: `MSXCore-WinStaller-x86.exe` and its `.sha256`.
+- LinuxStaller: `MSXCore-LinuxStaller-x86.AppImage` and its `.AppImage.sha256`.
+
+`BUILD-INFO-*.txt` files are not published or synchronized.
 
 Both workflows read public releases of MSXCoreInstalers and write to this
 repository with their own `GITHUB_TOKEN`; no PAT is needed.

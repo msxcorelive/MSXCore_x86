@@ -582,13 +582,14 @@ y `.github/workflows/sync-linuxstaller.yml` todos los dias a las 05:15 UTC
 publicados de
 [msxcorelive/MSXCoreInstalers](https://github.com/msxcorelive/MSXCoreInstalers)
 y, por cada release de WinStaller o LinuxStaller construido a partir de una
-imagen `MSXCore_x86`, copian los assets que correspondan al Release `live-*` de
-este repositorio indicado en esa info de build, **solo si el asset no existe ya**:
+imagen `MSXCore_x86`, resuelven el tag de imagen origen desde los metadatos del
+release y copian los assets que correspondan al Release `live-*` de ese tag en
+este repositorio, **solo si el asset no existe ya**:
 
-- WinStaller: `MSXCore-WinStaller-x86.exe`, su `.sha256` y
-  `BUILD-INFO-x86.txt`.
-- LinuxStaller: `MSXCore-LinuxStaller-x86.AppImage`, su `.AppImage.sha256` y
-  `BUILD-INFO-linuxstaller-x86.txt`.
+- WinStaller: `MSXCore-WinStaller-x86.exe` y su `.sha256`.
+- LinuxStaller: `MSXCore-LinuxStaller-x86.AppImage` y su `.AppImage.sha256`.
+
+Los archivos `BUILD-INFO-*.txt` no se publican ni se sincronizan.
 
 Ambos workflows leen releases publicos de MSXCoreInstalers y escriben en este
 repositorio con su propio `GITHUB_TOKEN`; no hace falta PAT.
